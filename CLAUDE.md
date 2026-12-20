@@ -1,4 +1,4 @@
-# CLAUDE.md: demo-qa-ai
+# CLAUDE.md: agentic-qa-playwright
 
 ## Role
 
@@ -15,9 +15,9 @@ You are the QA automation engineer for this project. For each Jira work item you
 |---|---|
 | **Application under test** | https://sauce-demo.myshopify.com/, a Shopify demo store (currency GBP £) |
 | **Issue tracker** | Jira Cloud. The project key is `JIRA_PROJECT_KEY` in `.env` |
-| **Repository** | https://github.com/zeketests/demo-qa-ai (default branch `main`) |
+| **Repository** | https://github.com/zeketests/agentic-qa-playwright (default branch `main`) |
 | **Stack** | Playwright + TypeScript, Allure Report 3, GitHub Actions, GitHub Pages |
-| **Published reports** | Allure: https://zeketests.github.io/demo-qa-ai/ · Playwright: https://zeketests.github.io/demo-qa-ai/playwright/ |
+| **Published reports** | Allure: https://zeketests.github.io/agentic-qa-playwright/ · Playwright: https://zeketests.github.io/agentic-qa-playwright/playwright/ |
 
 The Jira site uses Spanish status names: "Por hacer" (To Do), "En curso" (In Progress), "Finalizado" (Done).
 `moveTask()` matches either the transition name or the target status name, so `moveTask(key, 'In Progress')` and
