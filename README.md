@@ -8,6 +8,7 @@ from those items, and results are written back to Jira.
 
 - [Playwright](https://playwright.dev/) + TypeScript for end-to-end tests
 - Jira Cloud REST API v3 (via `axios`) for reading and updating work items
+- Playwright `request` + [Zod](https://zod.dev) for API testing with response contracts
 - [Allure Report 3](https://allurereport.org/) for test reporting
 - GitHub Actions for CI, GitHub Pages for published reports
 
@@ -19,11 +20,15 @@ from those items, and results are written back to Jira.
 │   ├── BasePage.ts                    #   shared layout (header, side menu, footer) + goto(path?)
 │   ├── HomePage.ts, CatalogPage.ts, ProductPage.ts
 │   └── components/                    #   reusable UI: Header, SideMenu, Footer, ProductGrid
-├── fixtures/index.ts                  # test.extend(): page objects injected as fixtures (@fixtures)
+├── api/                               # API clients (@api): ProductsClient, CartClient, SearchClient
+│   └── schemas/                       #   Zod response contracts
+├── fixtures/                          # ui.ts (page objects) + api.ts (clients), merged in index.ts (@fixtures)
 ├── test-data/                         # Static test data: links, products, prices (@test-data/*)
 ├── utils/                             # Non-page helpers, e.g. link collection (@utils/*)
-├── tests/                             # Specs only, one per Jira item (kan_4.spec.ts)
-├── playwright.config.ts               # Playwright config (testDir: ./tests, reporters, baseURL)
+├── tests/
+│   ├── ui/                            # Browser specs: Playwright project "ui" (kan_4.spec.ts)
+│   └── api/                           # HTTP specs, no browser: Playwright project "api"
+├── playwright.config.ts               # Projects api (tests/api) and ui (tests/ui), reporters, baseURL
 ├── allurerc.mjs                       # Allure report config (name, history, grouping)
 ├── src/jira.ts                        # Jira REST API v3 client
 ├── scripts/
@@ -32,7 +37,7 @@ from those items, and results are written back to Jira.
 ├── .github/
 │   ├── workflows/                     # ci.yml, nightly.yml, manual.yml → shared test-suite.yml
 │   └── dependabot.yml                 # Weekly dependency update PRs
-├── .claude/skills/                    # Claude Code skills: automate-jira-item, create-jira-items, add-page-object, debug-test-failure
+├── .claude/skills/                    # Claude Code skills: automate-jira-item, create-jira-items, add-page-object, add-api-client, debug-test-failure
 ├── CLAUDE.md                          # Project context and standards for Claude Code
 └── .env                               # Local credentials (not committed)
 ```
@@ -60,7 +65,9 @@ JIRA_PROJECT_KEY=KAN
 ## Running tests
 
 ```bash
-npm test             # run all tests headless
+npm test             # run all tests headless (api + ui)
+npx playwright test --project=api   # API tests only: fast, no browser
+npx playwright test --project=ui    # UI tests only
 npx playwright test --grep @KAN-4                      # one Jira item
 BASE_URL=https://other-env.example.com npm test        # another environment
 npx playwright test --headed
@@ -96,6 +103,34 @@ Conventions:
 - Set Allure labels in a `beforeEach` with `allure-js-commons`: `epic` (Sauce Demo storefront), `feature` (area, e.g. Navigation, Cart), `story` (`<KEY> · <summary>`) and `severity` (from the Jira priority). The Allure report groups tests by epic → feature → story.
 - Test data goes in `test-data/`, never inline credentials.
 
+## API tests
+
+API tests call the store's public Shopify AJAX API (`/products.json`, `/products/<handle>.js`, `/cart/*.js`,
+`/search/suggest.json`) without a browser. They live in `tests/api/` and run in the `api` Playwright project:
+
+```ts
+projects: [
+  { name: 'api', testDir: './tests/api', workers: 2, use: { extraHTTPHeaders: { Accept: 'application/json' } } },
+  { name: 'ui',  testDir: './tests/ui',  use: { ...devices['Desktop Chrome'] } },
+],
+```
+
+The client layer mirrors the Page Object Model: specs call clients from fixtures, and clients return an `ApiResult`
+whose `body()` is validated against a Zod schema, so a contract change fails with a precise error:
+
+```ts
+test('adds a product to the cart', async ({ productsApi, cartApi }) => {
+  const variant = (await (await productsApi.byHandle('noir-jacket')).body()).variants[0];
+  const add = await cartApi.add(variant.id, 2);
+  await expect(add.response).toBeOK();
+  const cart = await (await cartApi.getCart()).body();
+  expect(cart.total_price).toBe(variant.price * 2); // pence
+});
+```
+
+Each test has its own `request` context, so its own cookies and its own cart. The project is capped at 2 workers
+because the store rate-limits bursts (HTTP 429). In Allure, API tests are grouped under the **Sauce Demo API** epic.
+
 ## Jira client (`src/jira.ts`)
 
 | Function | Description |
@@ -116,6 +151,7 @@ The workflow is packaged as Claude Code skills in `.claude/skills/`:
 | `/automate-jira-item KAN-5` | Pick up the item, write page objects + spec, verify, push a branch, add the Jira note with GitHub links, move to Done |
 | `/create-jira-items cart` | Explore an area of the store and create Jira stories with testable acceptance criteria |
 | `/add-page-object CartPage` | Add a page object or component with verified locators and register its fixture |
+| `/add-api-client OrdersClient` | Add an API client and Zod schema verified against the live endpoint, and register its fixture |
 | `/debug-test-failure <run>` | Find and fix the root cause of a failing or flaky test, locally or in CI |
 
 Tests never place real orders: they stop at the checkout page. Standards and guardrails are in `CLAUDE.md`.
@@ -160,12 +196,14 @@ Start **Actions → Manual run → Run workflow**, or use the CLI:
 
 ```bash
 gh workflow run manual.yml --ref feature/my-branch -f grep=@smoke
+gh workflow run manual.yml --ref main -f project=api -f grep=""
 gh workflow run manual.yml --ref main -f grep="@KAN-4" -f repeat_each=5
 gh workflow run manual.yml --ref main -f grep="" -f grep_invert=@slow
 ```
 
 | Input | Default | Meaning |
 |---|---|---|
+| `project` | `all` | `all`, `api` or `ui` |
 | `grep` | `@smoke` | Run only tests whose tags or title match this regex (`@smoke`, `@KAN-4`, `@smoke\|@cart`). Empty = all tests |
 | `grep_invert` | (empty) | Skip tests matching this regex |
 | `repeat_each` | `1` | Run each test 1, 3, 5 or 10 times to check for flakiness |

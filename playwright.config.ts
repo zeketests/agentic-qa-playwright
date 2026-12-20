@@ -5,7 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
 const BASE_URL = process.env.BASE_URL ?? 'https://sauce-demo.myshopify.com/';
 
 export default defineConfig({
-  testDir: './tests',
+  testDir: './tests', // each project narrows this to tests/api or tests/ui
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -22,7 +22,7 @@ export default defineConfig({
         suiteTitle: true,
         environmentInfo: {
           'Base URL': BASE_URL,
-          Browser: 'Chromium',
+          Projects: 'api (HTTP only), ui (Chromium)',
           'Node.js': process.version,
           OS: `${process.platform} ${process.arch}`,
           Run: process.env.GITHUB_RUN_ID
@@ -41,6 +41,18 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    {
+      // HTTP-only tests against the Shopify AJAX API: no browser. Capped at 2 workers because the
+      // store rate-limits bursts of requests (HTTP 429).
+      name: 'api',
+      testDir: './tests/api',
+      workers: 2,
+      use: { extraHTTPHeaders: { Accept: 'application/json' } },
+    },
+    {
+      name: 'ui',
+      testDir: './tests/ui',
+      use: { ...devices['Desktop Chrome'] },
+    },
   ],
 });

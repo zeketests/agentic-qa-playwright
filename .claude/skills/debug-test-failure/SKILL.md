@@ -23,7 +23,7 @@ gh run download <run-id> -p 'test-reports-*' -D /tmp/test-reports-<run-id> # Pla
 
 **Locally:**
 ```bash
-npx playwright test --grep "<test name or @KEY>" --retries=0
+npx playwright test --grep "<test name or @KEY>" --retries=0   # add --project=api or --project=ui
 ```
 Then read `test-results/<test>/error-context.md`. It contains the error and an accessibility snapshot of the page at
 the moment of failure, the fastest way to see what was really on screen. `trace.zip` and `video.webm` sit in the same
@@ -36,6 +36,7 @@ folder. Don't open `npx playwright show-trace`: it starts a GUI. Point the user 
 | Locator not found or strict mode violation (multiple elements) | Selector drift or too broad a selector | Re-inspect with the Playwright MCP, then fix the page object (not the spec) |
 | Passes alone, fails in suite or in parallel | Shared state or test order dependency | Make the test set up its own state |
 | Fails intermittently, timing | Missing auto-waiting, fixed waits, redirect not awaited | Web-first assertions, `toHaveURL` / `waitForURL` with a timeout |
+| API test: Zod error from `body()` | Response contract changed | Compare with the live endpoint, then update the schema in `api/schemas/` or report the change |
 | HTTP 429 in logs or a "Too Many Requests" page | Store rate limiting | Reduce request bursts. Don't hide it with retries |
 | Text or price assertion mismatch, page clearly changed | Store content changed | Confirm on the live site, update `test-data/` |
 | App behaves against the acceptance criteria | **Real bug** | Don't change the test. Report it (step 4) |

@@ -38,13 +38,14 @@ repo) as an array matching `NewIssue` in `src/jira.ts`. Use `item-example.json` 
 | `summary` | `[Sauce Demo] <capability>`: short and specific |
 | `issueType` | `Story` (default) |
 | `priority` | `Highest` core purchase path (add to cart, cart) · `High` main features · `Medium` secondary · `Low`/`Lowest` cosmetic |
-| `labels` | `sauce-demo` plus the area: `navigation`, `catalog`, `product`, `cart`, `checkout`, `search`, `account` |
+| `labels` | `sauce-demo` plus the area: `navigation`, `catalog`, `product`, `cart`, `checkout`, `search`, `account`; add `api` for API-level stories |
 | `sections` | In this order: **User Story**, **Description**, **Acceptance Criteria**, **Test Data**, **Out of Scope** (if any), **Environment** |
 
 Acceptance criteria:
 - Use Given / When / Then wording, one observable outcome per bullet, with exact texts, URLs and prices.
 - Each criterion must be verifiable by an automated test: no "looks good" or "works fast".
 - Cover the happy path first, then validation, errors and empty states.
+- For API stories (summary `[Sauce Demo API] ...`), state the endpoint, method, request body, expected status code and the response fields to check.
 - Never include real credentials or personal data: use `qa+<timestamp>@example.com` style placeholders.
 
 ## 4. Confirm, then create

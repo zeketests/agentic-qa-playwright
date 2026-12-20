@@ -14,6 +14,10 @@ on:
         description: Skip tests matching this tag or title regex
         type: string
         default: ""
+      project:
+        description: Playwright project to run (api | ui). Empty = all projects
+        type: string
+        default: ""
       repeat_each:
         description: Run each test N times
         type: string
@@ -54,8 +58,10 @@ jobs:
           GREP: ${{ inputs.grep }}
           GREP_INVERT: ${{ inputs.grep_invert }}
           REPEAT_EACH: ${{ inputs.repeat_each }}
+          PROJECT: ${{ inputs.project }}
         run: |
           args=(--repeat-each="$REPEAT_EACH")
+          [ -n "$PROJECT" ] && args+=(--project "$PROJECT")
           [ -n "$GREP" ] && args+=(--grep "$GREP")
           [ -n "$GREP_INVERT" ] && args+=(--grep-invert "$GREP_INVERT")
           echo "npx playwright test ${args[*]}"
@@ -105,6 +111,7 @@ jobs:
           GREP: ${{ inputs.grep }}
           GREP_INVERT: ${{ inputs.grep_invert }}
           REPEAT_EACH: ${{ inputs.repeat_each }}
+          PROJECT: ${{ inputs.project }}
           PUBLISH: ${{ inputs.publish }}
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
         run: |
@@ -115,6 +122,7 @@ jobs:
             echo "|---|---|"
             echo "| Trigger | \`${GITHUB_EVENT_NAME}\` |"
             echo "| Branch | \`${GITHUB_REF_NAME}\` |"
+            echo "| Project | \`${PROJECT:-(all: api + ui)}\` |"
             echo "| grep | \`${GREP:-(all tests)}\` |"
             echo "| grep invert | \`${GREP_INVERT:-(none)}\` |"
             echo "| repeat each | ${REPEAT_EACH} |"
