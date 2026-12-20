@@ -160,8 +160,7 @@ export interface JiraIssue {
  * Uses the /search/jql endpoint (the legacy /search endpoint is deprecated) and follows pagination.
  */
 export async function getTodoTasks(projectKey: string): Promise<JiraIssue[]> {
-  // statusCategory "new" is the "To Do" category regardless of the site's language
-  // (e.g. a status named "Por hacer" on a Spanish site).
+  // statusCategory "new" is the "To Do" category, whatever the status is named.
   const jql = `project = "${projectKey}" AND statusCategory = new ORDER BY created ASC`;
   const issues: JiraIssue[] = [];
   let nextPageToken: string | undefined;
