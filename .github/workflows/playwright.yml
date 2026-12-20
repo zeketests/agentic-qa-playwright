@@ -33,21 +33,44 @@ jobs:
       - name: Run Playwright tests
         run: npx playwright test --pass-with-no-tests
 
-      - name: Upload HTML report (artifact)
+      # Restore run history from the published report so Allure can show trends and flaky tests.
+      - name: Download previous Allure history
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p allure-history
+          curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/history/history.jsonl" \
+            -o allure-history/history.jsonl || { rm -f allure-history/history.jsonl; echo "No previous history found"; }
+
+      - name: Generate Allure report
+        if: ${{ !cancelled() }}
+        run: npx allure generate --clean
+
+      # Site layout: / = Allure report, /playwright/ = Playwright HTML report, /history/ = Allure history for the next run.
+      - name: Assemble GitHub Pages site
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p _site/playwright _site/history
+          cp -r allure-report/. _site/
+          cp -r playwright-report/. _site/playwright/
+          cp allure-history/history.jsonl _site/history/ 2>/dev/null || true
+
+      - name: Upload reports (artifact)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
-          path: playwright-report/
+          name: test-reports
+          path: |
+            allure-report/
+            playwright-report/
           retention-days: 30
 
-      - name: Upload HTML report (GitHub Pages)
+      - name: Upload site (GitHub Pages)
         if: ${{ !cancelled() }}
         uses: actions/upload-pages-artifact@v3
         with:
-          path: playwright-report/
+          path: _site/
 
-  # Publishes the report even when tests fail, so failures can be inspected from the link.
+  # Publishes the reports even when tests fail, so failures can be inspected from the link.
   deploy-report:
     needs: test
     if: ${{ !cancelled() }}
@@ -65,9 +88,14 @@ jobs:
 
       - name: Add report link to run summary
         run: |
-          echo "### 🎭 Playwright report" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Test result: **${{ needs.test.result }}**" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "👉 ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "::notice title=Playwright report::${{ steps.deployment.outputs.page_url }}"
+          URL="${{ steps.deployment.outputs.page_url }}"
+          {
+            echo "### 📊 Test reports"
+            echo ""
+            echo "Test result: **${{ needs.test.result }}**"
+            echo ""
+            echo "- Allure report: ${URL}"
+            echo "- Playwright report: ${URL}playwright/"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Allure report::${URL}"
+          echo "::notice title=Playwright report::${URL}playwright/"

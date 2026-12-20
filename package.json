@@ -4,8 +4,12 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "pretest": "node -e \"require('fs').rmSync('allure-results',{recursive:true,force:true})\"",
     "test": "playwright test",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "allure:generate": "allure generate --clean",
+    "allure:open": "allure open allure-report",
+    "allure": "npm run allure:generate && npm run allure:open"
   },
   "keywords": [],
   "author": "",
@@ -14,6 +18,9 @@
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
+    "allure": "^3.34.1",
+    "allure-js-commons": "^3.16.0",
+    "allure-playwright": "^3.16.0",
     "typescript": "^7.1.2"
   },
   "dependencies": {

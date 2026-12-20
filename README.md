@@ -8,13 +8,15 @@ from those items, and results are written back to Jira.
 
 - [Playwright](https://playwright.dev/) + TypeScript for end-to-end tests
 - Jira Cloud REST API v3 (via `axios`) for reading and updating work items
-- GitHub Actions for CI
+- [Allure Report 3](https://allurereport.org/) for test reporting
+- GitHub Actions for CI, GitHub Pages for published reports
 
 ## Project structure
 
 ```
 .
-├── .github/workflows/playwright.yml   # CI: runs tests on push to main/master
+├── .github/workflows/playwright.yml   # CI: runs tests on push to main/master, publishes reports
+├── allurerc.mjs                       # Allure report config (name, history, grouping)
 ├── src/jira.ts                        # Jira REST API v3 client
 ├── tests/
 │   ├── pages/                         # Page Object Model (@pages)
@@ -57,7 +59,8 @@ npm test             # run all tests headless
 npx playwright test --grep @KAN-4                      # one Jira item
 BASE_URL=https://other-env.example.com npm test        # another environment
 npx playwright test --headed
-npm run report       # open the last HTML report
+npm run report       # open the last Playwright HTML report
+npm run allure       # generate the Allure report from allure-results/ and open it
 ```
 
 ## Writing tests
@@ -84,6 +87,7 @@ Conventions:
 - Import with the path aliases `@pages`, `@fixtures`, `@data/*`, `@utils/*` (defined in `tsconfig.json`).
 - One `test.step()` per step from the Jira item; every acceptance criterion maps to an `expect()`.
 - Tag tests with the Jira key (`{ tag: '@KAN-4' }`) and run one item with `npx playwright test --grep @KAN-4`.
+- Set Allure labels in a `beforeEach` with `allure-js-commons`: `epic` (Sauce Demo storefront), `feature` (area, e.g. Navigation, Cart), `story` (`<KEY> · <summary>`) and `severity` (from the Jira priority). The Allure report groups tests by epic → feature → story.
 - Test data goes in `tests/data/`, never inline credentials.
 
 ## Jira client (`src/jira.ts`)
@@ -116,7 +120,13 @@ Tests never place real orders: they stop at the checkout page.
 `.github/workflows/playwright.yml` runs the Playwright suite on every push to `main` or `master`
 (it can also be started manually from the Actions tab). Failures are annotated in the run via the `github` reporter.
 
-The HTML report of the latest run on `main` is published to GitHub Pages, even when tests fail:
-**https://zeketests.github.io/demo-qa-ai/**. The link also appears in each run's summary, as a notice
-annotation, and next to the `github-pages` environment. Each deployment replaces the previous report;
-older reports stay downloadable as the `playwright-report` artifact (kept 30 days). Tests don't need Jira credentials, so no repository secrets are required.
+Reports of the latest run on `main` are published to GitHub Pages, even when tests fail:
+
+| Report | URL |
+|---|---|
+| Allure (main report: trends, history, flaky detection, steps, attachments) | https://zeketests.github.io/demo-qa-ai/ |
+| Playwright HTML report (traces) | https://zeketests.github.io/demo-qa-ai/playwright/ |
+
+The links also appear in each run's summary and as notice annotations. Allure keeps up to 30 runs of history:
+CI downloads the previous `history/history.jsonl` from the published site before generating the new report.
+Each deployment replaces the previous site; older reports stay downloadable as the `test-reports` artifact (kept 30 days). Tests don't need Jira credentials, so no repository secrets are required.
