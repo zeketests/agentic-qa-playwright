@@ -1,10 +1,11 @@
 import { test as base } from '@playwright/test';
-import { CatalogPage, HomePage, ProductPage } from '@pages';
+import { CatalogPage, HomePage, ProductPage, RegisterPage } from '@pages';
 
 export type UiFixtures = {
   homePage: HomePage;
   catalogPage: CatalogPage;
   productPage: ProductPage;
+  registerPage: RegisterPage;
 };
 
 /** Page objects, built on the `page` fixture (starts a browser). */
@@ -17,5 +18,8 @@ export const uiTest = base.extend<UiFixtures>({
   },
   productPage: async ({ page }, use) => {
     await use(new ProductPage(page));
+  },
+  registerPage: async ({ page }, use) => {
+    await use(new RegisterPage(page));
   },
 });
