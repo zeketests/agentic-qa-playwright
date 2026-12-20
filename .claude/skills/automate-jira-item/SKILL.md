@@ -45,6 +45,7 @@ don't move to Jira "Done" unless every check in phase 4 passed.
 8. Put any new static data (products, prices, paths) in `tests/data/`.
 9. Write `tests/specs/<key_lowercase_with_underscore>.spec.ts` (KAN-5 → `kan_5.spec.ts`) from `template.spec.ts` in this
    skill's folder:
+   - `@smoke` tag on the 1–3 core happy-path tests
    - one `test.describe` titled `<KEY> · <summary without the [Sauce Demo] prefix>`, tagged `['@<KEY>', '@<area>']`
    - Allure labels in `beforeEach`: epic, feature (area), story, severity (mapped from the Jira priority)
    - one `test` per AC, or per tight group of ACs, with every step in `test.step()`

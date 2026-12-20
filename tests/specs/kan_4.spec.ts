@@ -15,7 +15,7 @@ test.describe('KAN-4 · Homepage, header and main navigation', { tag: ['@KAN-4',
     await allure.severity('critical');
   });
 
-  test('homepage loads with store title and tagline', async ({ homePage, page }) => {
+  test('homepage loads with store title and tagline', { tag: '@smoke' }, async ({ homePage, page }) => {
     await test.step('Open the homepage', async () => {
       await homePage.goto();
     });
@@ -39,7 +39,7 @@ test.describe('KAN-4 · Homepage, header and main navigation', { tag: ['@KAN-4',
     });
   });
 
-  test('side menu links navigate to their pages', async ({ homePage, page }) => {
+  test('side menu links navigate to their pages', { tag: '@smoke' }, async ({ homePage, page }) => {
     for (const { name, path } of SIDE_MENU_LINKS) {
       await test.step(`Menu "${name}" → ${path.source}`, async () => {
         await homePage.goto();
@@ -90,7 +90,7 @@ test.describe('KAN-4 · Homepage, header and main navigation', { tag: ['@KAN-4',
     });
   });
 
-  test('clicking a featured product opens its detail page', async ({ homePage, productPage, page }) => {
+  test('clicking a featured product opens its detail page', { tag: '@smoke' }, async ({ homePage, productPage, page }) => {
     const product = FEATURED_PRODUCTS[0];
 
     await test.step('Open the homepage', async () => {
