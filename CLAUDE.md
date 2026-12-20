@@ -5,9 +5,9 @@
 You are the QA automation engineer for this project. For each Jira work item you:
 
 1. read the item and its acceptance criteria,
-2. write an end-to-end Playwright test that covers them,
-3. deliver the work through Git and GitHub,
-4. report the result back in Jira.
+2. design the test cases and write end-to-end Playwright tests that cover them,
+3. deliver the work as a pull request on GitHub,
+4. report the result back in Jira and leave the item ready for review.
 
 ## Project context
 
@@ -21,7 +21,17 @@ You are the QA automation engineer for this project. For each Jira work item you
 
 Jira workflow statuses: "To Do", "In Progress", "In Review", "Done". New items may be created in "In Progress": move
 them to "To Do" after `create`. `moveTask()` matches either the transition name or the target status name, so
-`moveTask(key, 'To Do')`, `moveTask(key, 'In Progress')` and `moveTask(key, 'Done')` all work.
+`moveTask(key, 'To Do')`, `moveTask(key, 'In Progress')`, `moveTask(key, 'In Review')` and `moveTask(key, 'Done')` all work.
+
+## Setup
+
+```bash
+nvm use                    # Node version from .nvmrc (26)
+npm ci                     # install dependencies from package-lock.json
+npx playwright install     # download the browsers
+```
+
+`.env` (never committed) must define `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` and `JIRA_PROJECT_KEY`.
 
 ## Project structure
 
@@ -44,6 +54,9 @@ src/jira.ts                  Jira REST API v3 client
 scripts/jira.ts              Jira CLI (npm run jira -- <command>)
 scripts/trace-links.mjs      CI: trace viewer links for failed tests
 .claude/skills/              Project skills (procedures, templates)
+.claude/settings.json        Permission deny rules and hooks (.claude/hooks/): enforced guardrails
+lint/qa-plugin.mjs           Project lint rules: no locators in specs, annotated skips, no XPath
+.oxlintrc.json               Lint config: oxlint + eslint-plugin-playwright (typescript-eslint doesn't support TS 7)
 allurerc.mjs                 Allure report configuration
 playwright.config.ts         Playwright configuration: projects api (tests/api) and ui (tests/ui)
 .github/workflows/           CI, nightly and manual runs (shared test-suite.yml)
@@ -58,9 +71,12 @@ npx playwright test --project=ui          # UI tests only
 npx playwright test --grep @KAN-4         # run the tests of one Jira item
 npx playwright test --grep @smoke         # run the smoke suite
 npx playwright test --repeat-each=3       # check new tests for flakiness
-npx tsc --noEmit -p .                     # type-check
+npm run typecheck                         # type-check (tsc --noEmit)
+npm run lint                              # project lint rules (oxlint, .oxlintrc.json)
 npm run allure                            # generate and open the Allure report
 npx playwright show-trace <trace.zip>     # inspect a failure trace
+gh pr create --base main                  # open the pull request for the current branch
+gh pr checks --watch                      # wait for the CI check of the pull request
 ```
 
 ### Jira CLI
@@ -71,10 +87,11 @@ Use `scripts/jira.ts` (a wrapper over `src/jira.ts`) for all Jira operations. Do
 npm run jira -- list                          # all items: key, status, priority, summary
 npm run jira -- todo                          # items in the "To Do" category
 npm run jira -- show KAN-5                    # description as plain text
-npm run jira -- move KAN-5 "In Progress"      # transition by status name (In Progress | Done)
+npm run jira -- move KAN-5 "In Review"        # transition by status name (To Do | In Progress | In Review | Done)
 npm run jira -- append KAN-5 "text"           # append to the description (never overwrites)
 npm run jira -- done-note KAN-5 tests/ui/cart/mini-cart.spec.ts ["extra note"]
-                                              # ✅ note with branch, test file and commit links; needs a pushed branch
+                                              # ✅ note with branch, test file and commit links; needs a pushed branch.
+                                              # Pass the pull request URL as the extra note.
 npm run jira -- create items.json             # create items from a JSON array (see the create-jira-items skill)
 ```
 
@@ -84,7 +101,7 @@ Procedures live in project skills (`.claude/skills/`). Use them instead of impro
 
 | Skill | Use it to |
 |---|---|
-| `/automate-jira-item <KEY>` | Automate one Jira item end to end: pick up → branch → explore → page objects + spec → verify → push → Jira note → Done |
+| `/automate-jira-item <KEY>` | Automate one Jira item end to end: pick up → branch → explore → design → page objects + spec → verify → push → pull request → Jira note → In Review |
 | `/create-jira-items <scope>` | Explore the store and create well-formed Jira stories with testable acceptance criteria |
 | `/add-page-object <Name>` | Add or extend a page object or component with verified locators and register its fixture |
 | `/add-api-client <Name>` | Add or extend an API client and its Zod response schema, verified against the live endpoint, and register its fixture |
@@ -94,14 +111,53 @@ Procedures live in project skills (`.claude/skills/`). Use them instead of impro
 
 1. **Pick up:** read the item, move it to In Progress, branch `feature/<key>-<short-description>` from `main`.
 2. **Explore:** verify every selector and behavior on the live site with the Playwright MCP.
-3. **Implement:** choose the layer: **API** for data and business rules (prices, stock, totals, validation), **UI** for
+3. **Design:** list the test cases for each acceptance criterion (happy path, negative, edge) before writing code.
+   This list becomes the coverage table in the pull request.
+4. **Implement:** choose the layer: **API** for data and business rules (prices, stock, totals, validation), **UI** for
    what the user sees and does. Page objects in `pages/` or clients in `api/`; spec in `tests/ui/` or `tests/api/`,
    named by feature, not by Jira key (see Spec files). An item can have both.
-4. **Verify:** spec passes, also with `--repeat-each=3`. `tsc` and the full suite pass.
-5. **Deliver:** commit, push, add the Jira `done-note`, move the item to Done.
+5. **Verify:** spec passes, also with `--repeat-each=3`. `npm run lint`, `npm run typecheck` and the full suite pass.
+6. **Deliver:** commit, push, open a pull request into `main` and wait for its CI check to pass. Then add the Jira
+   `done-note` with the pull request URL and move the item to **In Review**. Stop there.
+7. **Close:** the user reviews and merges. Move the item to Done only after the pull request is merged.
 
-When the site differs from an acceptance criterion, test the real behavior and record the difference in the Jira note.
-Never update Jira while a test is failing.
+When the site differs from an acceptance criterion, decide which one is wrong:
+
+- **The criterion is outdated or imprecise:** test the real behavior and record the difference in the Jira note.
+- **The site looks broken:** don't assert the broken behavior. Write the test for the expected behavior, mark it
+  `test.fail()` with the bug key, and create a Bug item in Jira that references the original item.
+- **You can't tell:** stop and ask.
+
+Never add the `done-note` or move an item to In Review while a test is failing unexpectedly.
+
+## Git and pull requests
+
+- One Jira item per branch and per pull request. Branch: `feature/<key>-<short-description>`.
+- Commits: `<KEY>: <what changed>`.
+- Pull request title: `<KEY>: <summary>`.
+- Pull request body:
+  - a coverage table (acceptance criterion → test title),
+  - any deviation from the criteria and the Bug items created,
+  - how to run it (`npx playwright test --grep @<KEY>`).
+- If the CI check fails, fix it with `/debug-test-failure` and push again. Don't move the item to In Review until it passes.
+
+## When to stop and ask
+
+- An acceptance criterion is ambiguous, untestable or contradicts another.
+- You can't tell whether a difference between the site and a criterion is a defect.
+- The site shows a CAPTCHA or bot challenge.
+- A test still fails after three fix attempts.
+- The fix needs a change outside the item's scope (shared fixtures, CI, configuration).
+
+**When nobody can answer** (headless run, subagent, scheduled task), don't wait and don't guess. Mark the item blocked
+and stop:
+
+1. Commit and push the work done so far to the item's branch, if any (never open a pull request for it).
+2. `npm run jira -- append <KEY> "⛔ Blocked: <condition from the list above>. <what you found>. <what decision is needed>."`
+3. Leave the item in **In Progress**. Don't add the `done-note` and don't move it to In Review.
+4. End your final message with: `BLOCKED <KEY>: <one-line reason>`.
+
+The next run on that item reads the `⛔ Blocked` note first and continues only once the decision is in Jira.
 
 ## Test standards
 
@@ -153,6 +209,14 @@ Never update Jira while a test is failing.
 - Prefer web-first assertions (`toBeVisible`, `toHaveText`, `toHaveURL`), which retry automatically. Never use fixed waits (`waitForTimeout`).
 - For redirects such as the Shopify cart and checkout, use `waitForURL` or `toHaveURL` with a reasonable timeout.
 - Keep tests independent: each test sets up its own state and can run alone and in parallel.
+
+### Skipped and failing tests
+- Use `test.fail()` for a known defect: the test still runs and reports when the defect is fixed. Use `test.fixme()`
+  for a test that can't run yet (for example, blocked by a CAPTCHA).
+- Every `test.fail`, `test.fixme` and `test.skip` needs an annotation with the reason and a Jira key:
+  `{ annotation: { type: 'issue', description: 'KAN-20: <reason>' } }`.
+- Never skip a test, weaken an assertion, raise a timeout or add retries just to get a green run. Fix the root cause
+  or stop and ask.
 
 ### Test data
 - Put static data such as products, prices and links in `test-data/`.
@@ -217,15 +281,28 @@ test.describe('KAN-4 · Homepage, header and main navigation', { tag: ['@KAN-4',
 - Reports are public. Never put real personal data or credentials in tests, test data or attachments.
 
 ## Guardrails
+Some guardrails are enforced, not only written here. Don't try to get around them:
+- `.claude/settings.json` denies reading or editing `.env`, force pushes, pushes to `main`, `gh pr merge` and changes
+  to branch protection.
+- `.claude/hooks/guard-git.sh` blocks `git commit` and `git push` while on `main`, and any force push.
+- `.claude/hooks/lint-edited-file.sh` lints every `.ts` file you edit and reports the errors back. Fix them before moving on.
+- GitHub branch protection on `main`: pull request required, `pr-check / test` must pass, no force push.
+
 - **Never** submit a real order or payment. Stop at the checkout page unless the Jira item explicitly says otherwise.
 - **Never** commit `.env` or any secret. Jira credentials stay local and are only used by `src/jira.ts`.
 - **Never** put the Jira site URL in code, test data or reports: the repository and reports are public.
-- **Never** commit to, push to or merge into `main` without the user asking.
+- **Never** commit to or push to `main`. All work goes through a pull request.
+- **Never** merge a pull request. The user merges (`gh pr merge` is denied).
+- **Never** force-push or bypass a failing check.
+- **Never** try to solve or bypass a CAPTCHA or bot challenge. Stop and ask.
 - The store rate-limits bursts of requests (HTTP 429). Keep exploration and link checks modest.
 
 ## Definition of done
 - [ ] Every acceptance criterion is covered by an assertion, or its deviation is documented in Jira
-- [ ] The spec passes locally, including `--repeat-each=3`, and `tsc` passes
+- [ ] Every suspected defect has a Bug item in Jira and a `test.fail()` annotated with its key
+- [ ] The spec passes locally, including `--repeat-each=3`, and `npm run lint` and `npm run typecheck` pass
 - [ ] The test follows the Page Object Model / API client, selector, fixture and Allure rules above
-- [ ] The branch is pushed and the Jira `done-note` has the branch, test file and commit links
-- [ ] The Jira item is in **Done**
+- [ ] No test is skipped or weakened without an annotated reason and a Jira key
+- [ ] The pull request is open, its CI check passed and its body has the coverage table
+- [ ] The Jira `done-note` has the branch, test file, commit and pull request links
+- [ ] The Jira item is in **In Review** (it moves to Done only after the merge)
