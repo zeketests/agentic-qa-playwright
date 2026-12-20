@@ -114,7 +114,8 @@ Never update Jira while a test is failing.
 - Put helpers that are not user actions in `utils/`.
 
 ### API tests
-- API specs live in `tests/api/` and run in the `api` project, which has no browser and is capped at 2 workers (the store answers bursts with HTTP 429).
+- API specs live in `tests/api/` and run in the `api` project, which has no browser and is capped at 2 workers.
+- The store rate-limits bursts (HTTP 429), especially from CI runners. `BaseClient` retries 429 with backoff, honoring `Retry-After`, and records each retry as a `rate-limited` annotation in the report. Don't add other retry logic.
 - Endpoints are called only through clients in `api/` (`productsApi`, `cartApi`, `searchApi` fixtures). Specs never build URLs or call `request` directly.
 - Clients return an `ApiResult`. Assert the status in the spec (`await expect(res.response).toBeOK()`, `expect(res.status).toBe(422)`), then read `await res.body()`, which validates the JSON against the Zod schema, or `await res.error()` for 4xx bodies.
 - Every response body gets a Zod schema in `api/schemas/`: it is the contract. Model only the fields tests rely on.
