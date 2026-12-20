@@ -172,10 +172,13 @@ test.describe('KAN-4 · Homepage, header and main navigation', { tag: ['@KAN-4',
 
 ## CI and reports
 - Workflows in `.github/workflows/` share one reusable definition, `test-suite.yml`. Change the steps there, not in the callers.
-  - **CI** (`ci.yml`): every push to `main`/`master`. Runs the full suite and publishes reports to GitHub Pages.
+  - **CI** (`ci.yml`): every pull request into `main` runs the full suite as a check (artifact only). Every push to
+    `main`/`master` runs it again and publishes the reports to GitHub Pages. Only merge PRs whose CI check passed.
   - **Nightly regression** (`nightly.yml`): daily at 05:00 UTC. Runs the full suite on `main` and publishes reports.
   - **Manual run** (`manual.yml`): any branch, filtered: `gh workflow run manual.yml --ref <branch> -f grep=@smoke`
     (inputs `grep`, `grep_invert`, `repeat_each`). Reports are an artifact only.
+- Pin new actions to a full commit SHA with the version in a comment (`uses: owner/action@<sha> # v1.2.3`), give jobs
+  least-privilege `permissions` and a `timeout-minutes`, and pass inputs to scripts through `env`. Dependabot keeps the pins current.
 - Reports are published even when tests fail. Failed tests keep a `trace.zip` and a video (`retain-on-failure`), and
   the run summary links them to https://trace.playwright.dev.
 - Reports are public. Never put real personal data or credentials in tests, test data or attachments.

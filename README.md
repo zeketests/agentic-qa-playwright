@@ -37,7 +37,7 @@ from those items, and results are written back to Jira.
 
 ## Setup
 
-Requires Node.js 18+.
+Requires Node.js 22.18+ (`.nvmrc` pins the version used in CI: `nvm use`).
 
 ```bash
 npm install
@@ -124,12 +124,19 @@ Three GitHub Actions workflows share one reusable job definition (`test-suite.ym
 
 | Workflow | File | Trigger | Runs | Reports |
 |---|---|---|---|---|
+| **CI** (PR check) | `ci.yml` | Every pull request into `main`/`master` | Full suite | Downloadable artifact |
 | **CI** | `ci.yml` | Every push to `main`/`master` | Full suite | Published to GitHub Pages |
 | **Nightly regression** | `nightly.yml` | Daily at 05:00 UTC (02:00 UTC-3), or *Run workflow* | Full suite on `main` | Published to GitHub Pages |
 | **Manual run** | `manual.yml` | *Run workflow*, any branch | Filtered subset (`grep`) | Downloadable artifact |
 
 Failures are annotated in each run via the `github` reporter, and the run summary lists the inputs, report links and
-failed tests' traces. GitHub emails you when a scheduled (nightly) run fails. Tests don't need Jira credentials, so no
+failed tests' traces. GitHub emails you when a scheduled (nightly) run fails.
+
+Hardening: workflows get least-privilege permissions per job, actions are pinned to full commit SHAs, checkout
+doesn't persist the token, every job has a timeout, and Node is pinned by `.nvmrc`. Dependabot
+(`.github/dependabot.yml`) opens weekly grouped update PRs for actions and npm packages, each tested by the PR check.
+GitHub disables scheduled workflows after 60 days without repository activity. If that happens, re-enable
+*Nightly regression* in the Actions tab. Tests don't need Jira credentials, so no
 repository secrets are required.
 
 ### Published reports
