@@ -32,6 +32,7 @@ Non-page helpers go in tests/utils/; use the path aliases @pages, @fixtures, @da
 Specs contain assertions; page objects do not assert
 Put static test data in tests/data/
 Tag each describe block with the Jira key, e.g. { tag: '@KAN-4' }
+In a beforeEach, set Allure labels with allure-js-commons: epic 'Sauce Demo storefront', feature = area (Navigation, Catalog, Product, Cart, Checkout, Search, Account), story '<KEY> · <summary>', severity from Jira priority (Highest→blocker, High→critical, Medium→normal, Low→minor, Lowest→trivial)
 
 Always use role-based selectors: getByRole, getByPlaceholder, getByText, getByLabel. Only when an element has no role, label or text, fall back to a stable id, with a comment explaining why
 Never use XPath

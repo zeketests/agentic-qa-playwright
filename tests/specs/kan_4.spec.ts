@@ -1,3 +1,4 @@
+import * as allure from 'allure-js-commons';
 import { expect, test } from '@fixtures';
 import { FEATURED_PRODUCTS, FOOTER_LINKS, HEADER_LINKS, SIDE_MENU_LINKS, STORE } from '@data/storefront';
 import { internalLinkPaths } from '@utils/links';
@@ -7,6 +8,13 @@ import { internalLinkPaths } from '@utils/links';
  * Out of scope: Wish list / Refer a friend widgets, external social links.
  */
 test.describe('KAN-4 · Homepage, header and main navigation', { tag: ['@KAN-4', '@navigation'] }, () => {
+  test.beforeEach(async () => {
+    await allure.epic('Sauce Demo storefront');
+    await allure.feature('Navigation');
+    await allure.story('KAN-4 · Homepage, header and main navigation');
+    await allure.severity('critical');
+  });
+
   test('homepage loads with store title and tagline', async ({ homePage, page }) => {
     await test.step('Open the homepage', async () => {
       await homePage.goto();
