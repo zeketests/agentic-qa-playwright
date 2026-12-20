@@ -13,8 +13,8 @@ import { newCustomer } from '@utils/customer';
  */
 const BLOCKED = {
   annotation: {
-    type: 'blocked',
-    description: 'The store shows a visual hCaptcha challenge on every server-side registration submit',
+    type: 'issue',
+    description: 'KAN-12: blocked, the store shows a visual hCaptcha challenge on every server-side registration submit',
   },
 };
 

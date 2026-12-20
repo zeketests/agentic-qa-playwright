@@ -1,0 +1,61 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "oxc", "import"],
+  "jsPlugins": ["eslint-plugin-playwright", "./lint/qa-plugin.mjs"],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": [
+    "node_modules",
+    "allure-history",
+    "allure-report",
+    "allure-results",
+    "playwright-report",
+    "test-results"
+  ],
+  "rules": {
+    "qa/no-xpath": "error",
+    "qa/annotated-skip": "error"
+  },
+  "overrides": [
+    {
+      "files": ["tests/**/*.ts"],
+      "rules": {
+        "qa/no-locators-in-specs": "error",
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@playwright/test",
+                "message": "Import test and expect from @fixtures."
+              }
+            ]
+          }
+        ],
+        "playwright/no-focused-test": "error",
+        "playwright/no-wait-for-timeout": "error",
+        "playwright/no-wait-for-selector": "error",
+        "playwright/no-networkidle": "error",
+        "playwright/no-page-pause": "error",
+        "playwright/no-force-option": "error",
+        "playwright/no-element-handle": "error",
+        "playwright/no-eval": "error",
+        "playwright/missing-playwright-await": "error",
+        "playwright/valid-expect": "error",
+        "playwright/prefer-web-first-assertions": "error",
+        "playwright/no-useless-not": "error",
+        "playwright/no-useless-await": "error"
+      }
+    },
+    {
+      "files": ["pages/**/*.ts"],
+      "rules": {
+        "playwright/no-wait-for-timeout": "error",
+        "playwright/no-force-option": "error",
+        "playwright/no-page-pause": "error",
+        "playwright/no-networkidle": "error"
+      }
+    }
+  ]
+}
