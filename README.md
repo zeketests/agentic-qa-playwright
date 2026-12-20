@@ -142,7 +142,7 @@ the **Sauce Demo API** epic.
 
 | Function | Description |
 |---|---|
-| `getTodoTasks(projectKey)` | Issues in the project's "To Do" status category (any language, e.g. "Por hacer"); returns summary, description, labels, status |
+| `getTodoTasks(projectKey)` | Issues in the project's "To Do" status category (matched by status category, independent of the status name); returns summary, description, labels, status |
 | `getTaskDescription(issueKey)` | Issue description converted from ADF to plain text |
 | `moveTask(issueKey, transitionName)` | Applies the transition matching the name (or target status name) |
 | `updateDescription(issueKey, appendText)` | Appends paragraphs to the description without overwriting existing content; URLs become clickable links |

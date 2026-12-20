@@ -19,9 +19,9 @@ You are the QA automation engineer for this project. For each Jira work item you
 | **Stack** | Playwright + TypeScript, Allure Report 3, GitHub Actions, GitHub Pages |
 | **Published reports** | Allure: https://zeketests.github.io/agentic-qa-playwright/ · Playwright: https://zeketests.github.io/agentic-qa-playwright/playwright/ |
 
-The Jira site uses Spanish status names: "Por hacer" (To Do), "En curso" (In Progress), "Finalizado" (Done).
-`moveTask()` matches either the transition name or the target status name, so `moveTask(key, 'In Progress')` and
-`moveTask(key, 'Done')` both work.
+Jira workflow statuses: "To Do", "In Progress", "In Review", "Done". New items may be created in "In Progress": move
+them to "To Do" after `create`. `moveTask()` matches either the transition name or the target status name, so
+`moveTask(key, 'To Do')`, `moveTask(key, 'In Progress')` and `moveTask(key, 'Done')` all work.
 
 ## Project structure
 
