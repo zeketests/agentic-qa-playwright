@@ -4,12 +4,17 @@ import { ApiResult } from './ApiResult';
 
 /** How the client reacts to HTTP 429 (the store rate-limits bursts, especially from shared CI runners). */
 const RATE_LIMIT = {
-  maxRetries: 4,
-  /** Used when the response has no Retry-After header: 1s, 2s, 4s, 8s. */
-  baseDelayMs: 1_000,
-  /** Upper bound per wait, whatever Retry-After says, so a test can't hang. */
-  maxDelayMs: 10_000,
+  maxRetries: 3,
+  /** Used when the response has no Retry-After header: 2s, 4s, 8s. */
+  baseDelayMs: 2_000,
+  /** Upper bound per wait. The store (Cloudflare) sends Retry-After: 60, which is honored in full. */
+  maxDelayMs: 65_000,
+  /** Minimum gap between two requests from the same worker, to avoid triggering the limit at all. */
+  minIntervalMs: 300,
 };
+
+/** Time of the last request sent by this worker process (shared by all clients in the worker). */
+let lastRequestAt = 0;
 
 /**
  * Base for API clients: the API equivalent of BasePage.
@@ -32,6 +37,9 @@ export abstract class BaseClient {
 
   private async send(label: string, call: () => Promise<APIResponse>): Promise<APIResponse> {
     for (let attempt = 0; ; attempt++) {
+      const wait = lastRequestAt + RATE_LIMIT.minIntervalMs - Date.now();
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      lastRequestAt = Date.now();
       const response = await call();
       if (response.status() !== 429 || attempt >= RATE_LIMIT.maxRetries) return response;
 

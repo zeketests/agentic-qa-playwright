@@ -47,6 +47,8 @@ export default defineConfig({
       name: 'api',
       testDir: './tests/api',
       workers: 2,
+      // Room for BaseClient to honor the store's Retry-After (60 s) on HTTP 429.
+      timeout: 180_000,
       use: { extraHTTPHeaders: { Accept: 'application/json' } },
     },
     {
