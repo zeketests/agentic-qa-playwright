@@ -29,7 +29,9 @@ from those items, and results are written back to Jira.
 │   ├── utils/                         # Non-page helpers, e.g. link collection (@utils/*)
 │   └── specs/                         # Specs, one per Jira item (kan_4.spec.ts)
 ├── playwright.config.ts               # Playwright config (baseURL, Chromium project, HTML reporter)
-├── CLAUDE.md                          # Workflow instructions for the AI agent
+├── CLAUDE.md                          # Project context and standards for Claude Code
+├── .claude/skills/                    # Claude Code skills: automate-jira-item, create-jira-items, add-page-object, debug-test-failure
+├── scripts/jira.ts                    # Jira CLI: npm run jira -- <list|todo|show|move|append|done-note|create>
 └── .env                               # Local credentials (not committed)
 ```
 
@@ -102,19 +104,18 @@ Conventions:
 
 All calls use basic auth (`email:token`), log each request and handle errors without throwing.
 
-## QA workflow
+## QA workflow (Claude Code)
 
-For each Jira work item:
+The workflow is packaged as Claude Code skills in `.claude/skills/`:
 
-1. Fetch the item and read its acceptance criteria.
-2. Move it to In Progress.
-3. Inspect the site and pick role-based selectors (`getByRole`, `getByLabel`, `getByText`, ...).
-4. Write `tests/specs/<key>.spec.ts`, with one `test.step()` per step and one `expect()` per acceptance criterion.
-5. Run the test until it passes.
-6. Commit and push the branch.
-7. Append `✅ Automation test created: <filename>` to the Jira description, with links to the GitHub branch, test file and commit, then move the item to Done.
+| Command | What it does |
+|---|---|
+| `/automate-jira-item KAN-5` | Pick up the item, write page objects + spec, verify, push a branch, add the Jira note with GitHub links, move to Done |
+| `/create-jira-items cart` | Explore an area of the store and create Jira stories with testable acceptance criteria |
+| `/add-page-object CartPage` | Add a page object or component with verified locators and register its fixture |
+| `/debug-test-failure <run>` | Find and fix the root cause of a failing or flaky test, locally or in CI |
 
-Tests never place real orders: they stop at the checkout page.
+Tests never place real orders: they stop at the checkout page. Standards and guardrails are in `CLAUDE.md`.
 
 ## CI
 

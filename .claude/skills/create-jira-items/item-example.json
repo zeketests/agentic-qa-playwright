@@ -1,0 +1,39 @@
+[
+  {
+    "summary": "[Sauce Demo] Product search",
+    "issueType": "Story",
+    "priority": "High",
+    "labels": ["sauce-demo", "search"],
+    "sections": [
+      {
+        "heading": "User Story",
+        "text": "As a shopper, I want to search the store by keyword so that I can quickly find a specific product."
+      },
+      {
+        "heading": "Description",
+        "text": "Search page https://sauce-demo.myshopify.com/search, results URL /search?q=<term>, heading \"Search Results\" and text \"Showing results for <term>\"."
+      },
+      {
+        "heading": "Acceptance Criteria",
+        "bullets": [
+          "Given I open /search, then a search input and submit button are visible.",
+          "When I search for \"jacket\", then the results show \"Showing results for jacket\" and list Grey jacket (£55.00) and Noir jacket (£60.00) only.",
+          "When I search for a term with no matches (e.g. \"zzzz\"), then a clear \"no results\" message is shown.",
+          "Clicking a result opens the product detail page."
+        ]
+      },
+      {
+        "heading": "Test Data",
+        "bullets": ["\"jacket\" → Grey jacket, Noir jacket", "\"zzzz\" → no results"]
+      },
+      {
+        "heading": "Out of Scope",
+        "bullets": ["Search suggestions / autocomplete."]
+      },
+      {
+        "heading": "Environment",
+        "text": "https://sauce-demo.myshopify.com (Shopify demo store, currency GBP £)"
+      }
+    ]
+  }
+]

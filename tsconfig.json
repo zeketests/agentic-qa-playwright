@@ -29,6 +29,7 @@
   "include": [
     "playwright.config.ts",
     "tests/**/*.ts",
-    "src/**/*.ts"
+    "src/**/*.ts",
+    "scripts/**/*.ts"
   ]
 }
