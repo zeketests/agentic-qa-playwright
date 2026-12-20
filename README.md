@@ -15,7 +15,7 @@ from those items, and results are written back to Jira.
 
 ```
 .
-├── .github/workflows/playwright.yml   # CI: runs tests on push to main/master, publishes reports
+├── .github/workflows/                 # ci.yml, nightly.yml, manual.yml → shared test-suite.yml
 ├── allurerc.mjs                       # Allure report config (name, history, grouping)
 ├── scripts/trace-links.mjs            # CI: trace viewer links for failed tests in the run summary
 ├── src/jira.ts                        # Jira REST API v3 client
@@ -120,27 +120,39 @@ Tests never place real orders: they stop at the checkout page. Standards and gua
 
 ## CI
 
-`.github/workflows/playwright.yml` runs the Playwright suite on every push to `main` or `master`
-(it can also be started manually from the Actions tab). Failures are annotated in the run via the `github` reporter.
+Three GitHub Actions workflows share one reusable job definition (`test-suite.yml`):
 
-Reports of the latest run on `main` are published to GitHub Pages, even when tests fail:
+| Workflow | File | Trigger | Runs | Reports |
+|---|---|---|---|---|
+| **CI** | `ci.yml` | Every push to `main`/`master` | Full suite | Published to GitHub Pages |
+| **Nightly regression** | `nightly.yml` | Daily at 05:00 UTC (02:00 UTC-3), or *Run workflow* | Full suite on `main` | Published to GitHub Pages |
+| **Manual run** | `manual.yml` | *Run workflow*, any branch | Filtered subset (`grep`) | Downloadable artifact |
+
+Failures are annotated in each run via the `github` reporter, and the run summary lists the inputs, report links and
+failed tests' traces. GitHub emails you when a scheduled (nightly) run fails. Tests don't need Jira credentials, so no
+repository secrets are required.
+
+### Published reports
+
+The latest CI or nightly run is published to GitHub Pages, even when tests fail:
 
 | Report | URL |
 |---|---|
 | Allure (main report: trends, history, flaky detection, steps, attachments) | https://zeketests.github.io/demo-qa-ai/ |
 | Playwright HTML report (traces) | https://zeketests.github.io/demo-qa-ai/playwright/ |
 
-The links also appear in each run's summary and as notice annotations.
+Allure keeps up to 30 runs of history: published runs download the previous `history/history.jsonl` from the site
+before generating the new report. Each deployment replaces the previous site. Every run, including manual ones, also
+uploads its reports as a `test-reports-<run>` artifact (kept 30 days).
 
 ### Manual runs (any branch, any subset)
 
-The **Manual Tests** workflow (`.github/workflows/manual-tests.yml`) runs a chosen subset of tests on any branch.
-Start it from **Actions → Manual Tests → Run workflow** or from the CLI:
+Start **Actions → Manual run → Run workflow**, or use the CLI:
 
 ```bash
-gh workflow run manual-tests.yml --ref feature/my-branch -f grep=@smoke
-gh workflow run manual-tests.yml --ref main -f grep="@KAN-4" -f repeat_each=5
-gh workflow run manual-tests.yml --ref main -f grep="" -f grep_invert=@slow
+gh workflow run manual.yml --ref feature/my-branch -f grep=@smoke
+gh workflow run manual.yml --ref main -f grep="@KAN-4" -f repeat_each=5
+gh workflow run manual.yml --ref main -f grep="" -f grep_invert=@slow
 ```
 
 | Input | Default | Meaning |
@@ -149,9 +161,8 @@ gh workflow run manual-tests.yml --ref main -f grep="" -f grep_invert=@slow
 | `grep_invert` | (empty) | Skip tests matching this regex |
 | `repeat_each` | `1` | Run each test 1, 3, 5 or 10 times to check for flakiness |
 
-A filter that matches no tests fails the run, so a typo can't pass unnoticed. Manual runs don't publish to GitHub Pages:
-that site always shows the full suite from `main`. Their Allure and Playwright reports are a downloadable artifact,
-linked in the run summary together with the failed tests' traces.
+A filter that matches no tests fails the run, so a typo can't pass unnoticed. Manual runs are not published to GitHub
+Pages, which always shows the full suite from `main`.
 
 ### Debugging failures with traces
 
@@ -159,11 +170,9 @@ Tests record a trace and a video and keep them only when a test fails (`retain-o
 retries included, gets its own `trace.zip` with every action, DOM snapshots, network calls, console output and the
 failure screenshot. To open one:
 
-- **From the run summary:** the "Traces of failed tests" section has an *open in trace viewer* link per failed attempt,
-  which loads the trace from GitHub Pages into https://trace.playwright.dev.
+- **From the run summary** (CI and nightly): the "Traces of failed tests" section has an *open in trace viewer* link
+  per failed attempt, which loads the trace from GitHub Pages into https://trace.playwright.dev.
+- **From a manual run:** download the artifact; the summary lists each trace's path inside it.
 - **From the Playwright report:** open the failed test and click its trace.
-- **From Allure:** the failed test has `trace.zip` and the video attached; download the trace and drop it on
-  https://trace.playwright.dev.
-- **Locally:** `npx playwright show-trace test-results/<test>/trace.zip`. Allure keeps up to 30 runs of history:
-CI downloads the previous `history/history.jsonl` from the published site before generating the new report.
-Each deployment replaces the previous site; older reports stay downloadable as the `test-reports` artifact (kept 30 days). Tests don't need Jira credentials, so no repository secrets are required.
+- **From Allure:** the failed test has `trace.zip` and the video attached.
+- **Locally:** `npx playwright show-trace test-results/<test>/trace.zip`.
