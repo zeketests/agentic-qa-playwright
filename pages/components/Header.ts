@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-/** Top banner: utility links, cart, logo and tagline. Present on every page. */
+/** Top banner: search form, utility links, cart, logo and tagline. Present on every page. */
 export class Header {
   readonly root: Locator;
   readonly logo: Locator;
@@ -13,6 +13,9 @@ export class Header {
   readonly checkOutLink: Locator;
   readonly miniCart: Locator;
   readonly miniCartEmptyMessage: Locator;
+  readonly searchForm: Locator;
+  readonly searchInput: Locator;
+  readonly searchButton: Locator;
 
   constructor(page: Page) {
     this.root = page.getByRole('banner');
@@ -27,6 +30,9 @@ export class Header {
     // The mini-cart drawer has no role or accessible name in the theme, so its stable id is the only reliable hook.
     this.miniCart = page.locator('#drawer');
     this.miniCartEmptyMessage = this.miniCart.getByText('Your cart is empty.');
+    this.searchForm = this.root.getByRole('search');
+    this.searchInput = this.searchForm.getByRole('textbox', { name: 'Search' });
+    this.searchButton = this.searchForm.getByRole('button', { name: 'Submit' });
   }
 
   /** Header utility link by its visible name. */
@@ -40,5 +46,11 @@ export class Header {
 
   async openMiniCart(): Promise<void> {
     await this.myCartLink.click();
+  }
+
+  /** Searches products with the header search form. An empty term submits an empty search. */
+  async search(term: string): Promise<void> {
+    await this.searchInput.fill(term);
+    await this.searchButton.click();
   }
 }
