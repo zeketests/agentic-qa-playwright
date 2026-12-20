@@ -114,5 +114,9 @@ Tests never place real orders: they stop at the checkout page.
 ## CI
 
 `.github/workflows/playwright.yml` runs the Playwright suite on every push to `main` or `master`
-(it can also be started manually from the Actions tab). Failures are annotated in the run via the `github` reporter,
-and the HTML report is uploaded as the `playwright-report` artifact. Tests don't need Jira credentials, so no repository secrets are required.
+(it can also be started manually from the Actions tab). Failures are annotated in the run via the `github` reporter.
+
+The HTML report of the latest run on `main` is published to GitHub Pages, even when tests fail:
+**https://zeketests.github.io/demo-qa-ai/**. The link also appears in each run's summary, as a notice
+annotation, and next to the `github-pages` environment. Each deployment replaces the previous report;
+older reports stay downloadable as the `playwright-report` artifact (kept 30 days). Tests don't need Jira credentials, so no repository secrets are required.
