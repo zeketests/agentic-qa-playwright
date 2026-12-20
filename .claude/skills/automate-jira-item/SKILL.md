@@ -1,0 +1,92 @@
+---
+name: automate-jira-item
+description: Automate a Jira work item end to end. Pick it up, write a Playwright test with page objects for its acceptance criteria, verify it, push a branch, and report back to Jira with GitHub links. Use when the user asks to pick up, automate, or create a test for a Jira item (e.g. "pick up KAN-5", "automate KAN-7").
+argument-hint: <JIRA-KEY>
+---
+
+# Automate a Jira item
+
+Item: **$ARGUMENTS**. If no key was given, run `npm run jira -- todo`, show the list and ask which item to automate.
+
+Follow the conventions in `CLAUDE.md` (Test standards, Guardrails) throughout. Work through the phases in order, and
+don't move to Jira "Done" unless every check in phase 4 passed.
+
+## Phase 1: Pick up
+
+1. Read the item:
+   ```bash
+   npm run jira -- show <KEY>
+   ```
+   Extract the user story, every acceptance criterion (AC), test data, out-of-scope notes, and the priority
+   (`npm run jira -- list` shows it).
+2. Move it to In Progress:
+   ```bash
+   npm run jira -- move <KEY> "In Progress"
+   ```
+3. Create the branch from an up-to-date `main`:
+   ```bash
+   git checkout main && git pull && git checkout -b feature/<key-lowercase>-<short-description>
+   ```
+   If there are uncommitted changes, stop and ask the user what to do with them.
+
+## Phase 2: Explore
+
+4. Open each page involved with the Playwright MCP (`browser_navigate`, `browser_snapshot`). For every element the ACs
+   mention, record its role and accessible name from the snapshot. Interact (click, fill) to observe the real behavior.
+5. Compare the behavior with each AC. When they differ, test the **real** behavior and note the difference for the Jira
+   note in phase 5. Don't change assertions to match a bug: if it looks like a real defect, ask the user whether to
+   report it instead.
+6. Keep exploration modest: the store answers bursts of requests with HTTP 429.
+
+## Phase 3: Implement
+
+7. Reuse existing page objects and components first (`tests/pages/`, `tests/pages/components/`). For anything missing,
+   follow the `add-page-object` skill: new locators and actions go in page objects, never in the spec.
+8. Put any new static data (products, prices, paths) in `tests/data/`.
+9. Write `tests/specs/<key_lowercase_with_underscore>.spec.ts` (KAN-5 → `kan_5.spec.ts`) from `template.spec.ts` in this
+   skill's folder:
+   - one `test.describe` titled `<KEY> · <summary without the [Sauce Demo] prefix>`, tagged `['@<KEY>', '@<area>']`
+   - Allure labels in `beforeEach`: epic, feature (area), story, severity (mapped from the Jira priority)
+   - one `test` per AC, or per tight group of ACs, with every step in `test.step()`
+   - every AC asserted with at least one web-first `expect()`; no `waitForTimeout`
+   - out-of-scope items are not tested
+
+## Phase 4: Verify
+
+10. Run all of these. All must pass:
+    ```bash
+    npx tsc --noEmit -p .
+    npx playwright test --grep @<KEY>
+    npx playwright test --grep @<KEY> --repeat-each=3
+    npm test
+    ```
+    `npm test` checks that the change didn't break other specs.
+11. On failure, find the root cause from the error, `test-results/**/error-context.md` and the trace (see the
+    `debug-test-failure` skill), then fix the selector, wait or page object. Never weaken an assertion to get green.
+12. Check the spec against the AC list: every AC is covered by an assertion or documented as a deviation.
+
+## Phase 5: Deliver
+
+13. Commit (normal, descriptive message) and push:
+    ```bash
+    git add -A && git commit -m "Add <KEY> tests: <summary>" && git push -u origin HEAD
+    ```
+14. Add the Jira note. The command builds branch, test file and commit links from git, and refuses to run if the branch
+    isn't pushed or has uncommitted changes:
+    ```bash
+    npm run jira -- done-note <KEY> tests/specs/<file>.spec.ts "<optional: behavior differences found in phase 2>"
+    ```
+15. Move the item to Done:
+    ```bash
+    npm run jira -- move <KEY> Done
+    ```
+16. Only open or merge a pull request into `main` if the user asks.
+
+## Report to the user
+
+Briefly report:
+- the spec file and how many tests it has
+- which page objects or components were added or changed
+- the verification results (pass counts)
+- any behavior that differs from the ACs
+- the branch and the Jira status

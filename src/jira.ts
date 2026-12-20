@@ -276,3 +276,103 @@ export async function updateDescription(issueKey: string, appendText: string): P
     return false;
   }
 }
+
+export interface IssueSection {
+  /** Section title, rendered as a level-3 heading (e.g. "Acceptance Criteria"). */
+  heading: string;
+  /** Free text; blank lines start new paragraphs, URLs become links. */
+  text?: string;
+  /** Rendered as a bullet list. */
+  bullets?: string[];
+}
+
+export interface NewIssue {
+  summary: string;
+  issueType?: string;
+  priority?: 'Highest' | 'High' | 'Medium' | 'Low' | 'Lowest';
+  labels?: string[];
+  sections: IssueSection[];
+}
+
+/**
+ * Creates an issue whose description is built from headed sections (ADF). Returns the new key, or null on error.
+ */
+export async function createIssue(projectKey: string, issue: NewIssue): Promise<string | null> {
+  const content: AdfNode[] = issue.sections.flatMap((section) => [
+    { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: section.heading }] },
+    ...(section.text ? paragraphsFromText(section.text) : []),
+    ...(section.bullets?.length
+      ? [
+          {
+            type: 'bulletList',
+            content: section.bullets.map((item) => ({
+              type: 'listItem',
+              content: [{ type: 'paragraph', content: textWithLinks(item) }],
+            })),
+          },
+        ]
+      : []),
+  ]);
+
+  try {
+    const { data } = await client.post<{ key: string }>('/issue', {
+      fields: {
+        project: { key: projectKey },
+        issuetype: { name: issue.issueType ?? 'Story' },
+        summary: issue.summary,
+        ...(issue.priority ? { priority: { name: issue.priority } } : {}),
+        labels: issue.labels ?? [],
+        description: { type: 'doc', version: 1, content },
+      },
+    });
+    console.log(`[jira] Created ${data.key}: ${issue.summary}`);
+    return data.key;
+  } catch (error) {
+    console.error(`[jira] createIssue(${issue.summary}) failed: ${describeError(error)}`);
+    return null;
+  }
+}
+
+export interface IssueSummary {
+  key: string;
+  summary: string;
+  status: string;
+  priority: string;
+  labels: string[];
+}
+
+/**
+ * Lists all issues in the project (any status), oldest first. Returns [] on error.
+ */
+export async function listIssues(projectKey: string): Promise<IssueSummary[]> {
+  const result: IssueSummary[] = [];
+  let nextPageToken: string | undefined;
+  try {
+    do {
+      const { data } = await client.post<{
+        issues: { key: string; fields: { summary: string; status: { name: string }; priority?: { name: string }; labels: string[] } }[];
+        nextPageToken?: string;
+        isLast?: boolean;
+      }>('/search/jql', {
+        jql: `project = "${projectKey}" ORDER BY created ASC`,
+        fields: ['summary', 'status', 'priority', 'labels'],
+        maxResults: 100,
+        ...(nextPageToken ? { nextPageToken } : {}),
+      });
+      for (const i of data.issues ?? []) {
+        result.push({
+          key: i.key,
+          summary: i.fields.summary,
+          status: i.fields.status.name,
+          priority: i.fields.priority?.name ?? '',
+          labels: i.fields.labels,
+        });
+      }
+      nextPageToken = data.isLast ? undefined : data.nextPageToken;
+    } while (nextPageToken);
+    return result;
+  } catch (error) {
+    console.error(`[jira] listIssues(${projectKey}) failed: ${describeError(error)}`);
+    return [];
+  }
+}
