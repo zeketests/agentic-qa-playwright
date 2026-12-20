@@ -1,6 +1,6 @@
 import * as allure from 'allure-js-commons';
 import { expect, test } from '@fixtures';
-import { FEATURED_PRODUCTS, FOOTER_LINKS, HEADER_LINKS, SIDE_MENU_LINKS, STORE } from '@data/storefront';
+import { FEATURED_PRODUCTS, FOOTER_LINKS, HEADER_LINKS, SIDE_MENU_LINKS, STORE } from '@test-data/storefront';
 import { internalLinkPaths } from '@utils/links';
 
 /**

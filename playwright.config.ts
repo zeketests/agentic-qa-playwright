@@ -5,7 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
 const BASE_URL = process.env.BASE_URL ?? 'https://sauce-demo.myshopify.com/';
 
 export default defineConfig({
-  testDir: './tests/specs',
+  testDir: './tests',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

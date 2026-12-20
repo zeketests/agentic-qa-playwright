@@ -13,22 +13,26 @@
     ],
     "paths": {
       "@pages": [
-        "./tests/pages/index.ts"
+        "./pages/index.ts"
       ],
       "@fixtures": [
-        "./tests/fixtures/index.ts"
+        "./fixtures/index.ts"
       ],
-      "@data/*": [
-        "./tests/data/*"
+      "@test-data/*": [
+        "./test-data/*"
       ],
       "@utils/*": [
-        "./tests/utils/*"
+        "./utils/*"
       ]
     }
   },
   "include": [
     "playwright.config.ts",
     "tests/**/*.ts",
+    "pages/**/*.ts",
+    "fixtures/**/*.ts",
+    "test-data/**/*.ts",
+    "utils/**/*.ts",
     "src/**/*.ts",
     "scripts/**/*.ts"
   ]

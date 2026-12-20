@@ -40,10 +40,10 @@ don't move to Jira "Done" unless every check in phase 4 passed.
 
 ## Phase 3: Implement
 
-7. Reuse existing page objects and components first (`tests/pages/`, `tests/pages/components/`). For anything missing,
+7. Reuse existing page objects and components first (`pages/`, `pages/components/`). For anything missing,
    follow the `add-page-object` skill: new locators and actions go in page objects, never in the spec.
-8. Put any new static data (products, prices, paths) in `tests/data/`.
-9. Write `tests/specs/<key_lowercase_with_underscore>.spec.ts` (KAN-5 → `kan_5.spec.ts`) from `template.spec.ts` in this
+8. Put any new static data (products, prices, paths) in `test-data/`.
+9. Write `tests/<key_lowercase_with_underscore>.spec.ts` (KAN-5 → `kan_5.spec.ts`) from `template.spec.ts` in this
    skill's folder:
    - `@smoke` tag on the 1–3 core happy-path tests
    - one `test.describe` titled `<KEY> · <summary without the [Sauce Demo] prefix>`, tagged `['@<KEY>', '@<area>']`
@@ -75,7 +75,7 @@ don't move to Jira "Done" unless every check in phase 4 passed.
 14. Add the Jira note. The command builds branch, test file and commit links from git, and refuses to run if the branch
     isn't pushed or has uncommitted changes:
     ```bash
-    npm run jira -- done-note <KEY> tests/specs/<file>.spec.ts "<optional: behavior differences found in phase 2>"
+    npm run jira -- done-note <KEY> tests/<file>.spec.ts "<optional: behavior differences found in phase 2>"
     ```
 15. Move the item to Done:
     ```bash
