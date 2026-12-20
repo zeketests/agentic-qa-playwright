@@ -12,7 +12,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [
     ...(process.env.CI
-      ? ([['github'], ['list'], ['html', { open: 'never' }]] as const)
+      ? ([['github'], ['list'], ['html', { open: 'never' }], ['json', { outputFile: 'test-results.json' }]] as const)
       : ([['list'], ['html', { open: 'on-failure' }]] as const)),
     [
       'allure-playwright',
@@ -34,7 +34,10 @@ export default defineConfig({
   ],
   use: {
     baseURL: BASE_URL,
-    trace: 'on-first-retry',
+    // Record every test, keep artifacts only for failures: each failed attempt gets its own trace.zip
+    // (open it in the Playwright report or at https://trace.playwright.dev) and a video.
+    trace: 'retain-on-failure',
+    video: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
   projects: [

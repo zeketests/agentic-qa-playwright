@@ -33,6 +33,17 @@ jobs:
       - name: Run Playwright tests
         run: npx playwright test --pass-with-no-tests
 
+      # One trace.playwright.dev link per failed test attempt, pointing at the trace in the published Playwright report.
+      - name: Add trace viewer links to run summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "### 🔍 Traces of failed tests"
+            echo ""
+            node scripts/trace-links.mjs test-results.json \
+              "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/playwright/"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       # Restore run history from the published report so Allure can show trends and flaky tests.
       - name: Download previous Allure history
         if: ${{ !cancelled() }}

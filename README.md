@@ -17,6 +17,7 @@ from those items, and results are written back to Jira.
 .
 ├── .github/workflows/playwright.yml   # CI: runs tests on push to main/master, publishes reports
 ├── allurerc.mjs                       # Allure report config (name, history, grouping)
+├── scripts/trace-links.mjs            # CI: trace viewer links for failed tests in the run summary
 ├── src/jira.ts                        # Jira REST API v3 client
 ├── tests/
 │   ├── pages/                         # Page Object Model (@pages)
@@ -127,6 +128,19 @@ Reports of the latest run on `main` are published to GitHub Pages, even when tes
 | Allure (main report: trends, history, flaky detection, steps, attachments) | https://zeketests.github.io/demo-qa-ai/ |
 | Playwright HTML report (traces) | https://zeketests.github.io/demo-qa-ai/playwright/ |
 
-The links also appear in each run's summary and as notice annotations. Allure keeps up to 30 runs of history:
+The links also appear in each run's summary and as notice annotations.
+
+### Debugging failures with traces
+
+Tests record a trace and a video and keep them only when a test fails (`retain-on-failure`). Each failed attempt,
+retries included, gets its own `trace.zip` with every action, DOM snapshots, network calls, console output and the
+failure screenshot. To open one:
+
+- **From the run summary:** the "Traces of failed tests" section has an *open in trace viewer* link per failed attempt,
+  which loads the trace from GitHub Pages into https://trace.playwright.dev.
+- **From the Playwright report:** open the failed test and click its trace.
+- **From Allure:** the failed test has `trace.zip` and the video attached; download the trace and drop it on
+  https://trace.playwright.dev.
+- **Locally:** `npx playwright show-trace test-results/<test>/trace.zip`. Allure keeps up to 30 runs of history:
 CI downloads the previous `history/history.jsonl` from the published site before generating the new report.
 Each deployment replaces the previous site; older reports stay downloadable as the `test-reports` artifact (kept 30 days). Tests don't need Jira credentials, so no repository secrets are required.
