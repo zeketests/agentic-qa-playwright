@@ -1,5 +1,6 @@
 name: Test suite (reusable)
 
+# Actions are pinned to full commit SHAs (security hardening); Dependabot keeps the pins up to date.
 # Shared job definition for ci.yml, nightly.yml and manual.yml: runs Playwright, builds the
 # Allure and Playwright reports and, when `publish` is true, deploys them to GitHub Pages.
 on:
@@ -26,14 +27,18 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
     steps:
-      - uses: actions/checkout@v7
+      # Built from GITHUB_REPOSITORY (always set). github.event.repository is missing in scheduled runs.
+      - name: Set GitHub Pages URL
+        run: echo "PAGES_URL=https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: lts/*
+          persist-credentials: false # jobs never push; don't leave the token in .git/config
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -71,7 +76,7 @@ jobs:
       - name: Upload reports (artifact)
         id: upload
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-reports-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
@@ -90,7 +95,7 @@ jobs:
 
       - name: Upload site (GitHub Pages)
         if: ${{ !cancelled() && inputs.publish }}
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site/
 
@@ -137,6 +142,7 @@ jobs:
     needs: test
     if: ${{ !cancelled() && inputs.publish && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -146,7 +152,7 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
       - name: Add report links
         run: |

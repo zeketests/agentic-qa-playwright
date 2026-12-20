@@ -1,17 +1,35 @@
 name: CI
 
-# Every push to the default branch: full suite, reports published to GitHub Pages.
+# Pull requests into the default branch: full suite as a check, reports as an artifact (nothing published).
+# Pushes to the default branch (merges): full suite, reports published to GitHub Pages.
 on:
+  pull_request:
+    branches: [main, master]
   push:
     branches: [main, master]
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+# A new push to a pull request cancels its outdated run; runs on main always finish.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
 
 jobs:
+  pr-check:
+    if: ${{ github.event_name == 'pull_request' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test-suite.yml
+    with:
+      publish: false
+
   suite:
+    if: ${{ github.event_name == 'push' }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     uses: ./.github/workflows/test-suite.yml
     with:
       publish: true

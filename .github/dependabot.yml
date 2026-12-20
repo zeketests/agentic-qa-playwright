@@ -1,0 +1,33 @@
+# Weekly update PRs for GitHub Actions (including SHA pins) and npm packages.
+# Each PR is tested by the CI pull request check before merging.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      playwright:
+        patterns: ["@playwright/*", "playwright*"]
+      allure:
+        patterns: ["allure*"]
+      dev-dependencies:
+        dependency-type: development
+        exclude-patterns: ["@playwright/*", "playwright*", "allure*"]
+      production-dependencies:
+        dependency-type: production
+    commit-message:
+      prefix: deps
