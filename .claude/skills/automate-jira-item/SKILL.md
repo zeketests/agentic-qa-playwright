@@ -42,14 +42,16 @@ don't move to Jira "Done" unless every check in phase 4 passed.
 
 7. Choose the layer for each AC. Use **API** (`tests/api/`, clients in `api/`, the `add-api-client` skill) for data
    and business rules: prices, stock, cart totals, validation and error responses. Use **UI** (`tests/ui/`, page
-   objects) for what the user sees and does. An item can need both: write `tests/api/<key>.spec.ts` and
-   `tests/ui/<key>.spec.ts` with the same tags. For API ACs, check the endpoint's real responses first (Playwright MCP
+   objects) for what the user sees and does. An item can need both: a UI spec and an API spec, with the same
+   tags. For API ACs, check the endpoint's real responses first (Playwright MCP
    `browser_evaluate` with `fetch`).
 8. Reuse existing page objects and components first (`pages/`, `pages/components/`). For anything missing,
    follow the `add-page-object` skill: new locators and actions go in page objects, never in the spec.
 9. Put any new static data (products, prices, paths) in `test-data/`.
-10. Write `tests/ui/` and/or `tests/api/<key_lowercase_with_underscore>.spec.ts` (KAN-5 → `kan_5.spec.ts`) from
-   `template.spec.ts` in this skill's folder (for API specs use `epic('Sauce Demo API')`, `feature('<Area> API')`):
+10. Name the spec after the feature, never the Jira key (see "Spec files" in `CLAUDE.md`):
+   `tests/ui/<area>/<feature>.spec.ts` (e.g. `tests/ui/account/registration.spec.ts`) and/or
+   `tests/api/<feature>.spec.ts`. If a spec for that feature already exists, add a new `test.describe` for this item
+   to it instead of creating a file. Otherwise start from `template.spec.ts` in this skill's folder (for API specs use `epic('Sauce Demo API')`, `feature('<Area> API')`):
    - `@smoke` tag on the 1–3 core happy-path tests
    - one `test.describe` titled `<KEY> · <summary without the [Sauce Demo] prefix>`, tagged `['@<KEY>', '@<area>']`
    - Allure labels in `beforeEach`: epic, feature (area), story, severity (mapped from the Jira priority)
@@ -81,7 +83,7 @@ don't move to Jira "Done" unless every check in phase 4 passed.
 15. Add the Jira note. The command builds branch, test file and commit links from git, and refuses to run if the branch
     isn't pushed or has uncommitted changes:
     ```bash
-    npm run jira -- done-note <KEY> tests/<ui|api>/<file>.spec.ts "<optional: behavior differences found in phase 2>"
+    npm run jira -- done-note <KEY> tests/<ui/<area>|api>/<feature>.spec.ts "<optional: behavior differences found in phase 2>"
     ```
 16. Move the item to Done:
     ```bash

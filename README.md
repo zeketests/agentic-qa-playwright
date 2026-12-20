@@ -26,7 +26,7 @@ from those items, and results are written back to Jira.
 ├── test-data/                         # Static test data: links, products, prices (@test-data/*)
 ├── utils/                             # Non-page helpers, e.g. link collection (@utils/*)
 ├── tests/
-│   ├── ui/                            # Browser specs: Playwright project "ui" (kan_4.spec.ts)
+│   ├── ui/                            # Browser specs by area: Playwright project "ui" (account/registration.spec.ts)
 │   └── api/                           # HTTP specs, no browser: Playwright project "api"
 ├── playwright.config.ts               # Projects api (tests/api) and ui (tests/ui), reporters, baseURL
 ├── allurerc.mjs                       # Allure report config (name, history, grouping)
