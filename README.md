@@ -8,6 +8,7 @@ from those items, and results are written back to Jira.
 
 - [Playwright](https://playwright.dev/) + TypeScript for end-to-end tests
 - Jira Cloud REST API v3 (via `axios`) for reading and updating work items
+- Playwright `request` + [Zod](https://zod.dev) for API testing with response contracts
 - [Allure Report 3](https://allurereport.org/) for test reporting
 - GitHub Actions for CI, GitHub Pages for published reports
 
@@ -19,11 +20,15 @@ from those items, and results are written back to Jira.
 │   ├── BasePage.ts                    #   shared layout (header, side menu, footer) + goto(path?)
 │   ├── HomePage.ts, CatalogPage.ts, ProductPage.ts
 │   └── components/                    #   reusable UI: Header, SideMenu, Footer, ProductGrid
-├── fixtures/index.ts                  # test.extend(): page objects injected as fixtures (@fixtures)
+├── api/                               # API clients (@api): ProductsClient, CartClient, SearchClient
+│   └── schemas/                       #   Zod response contracts
+├── fixtures/                          # ui.ts (page objects) + api.ts (clients), merged in index.ts (@fixtures)
 ├── test-data/                         # Static test data: links, products, prices (@test-data/*)
 ├── utils/                             # Non-page helpers, e.g. link collection (@utils/*)
-├── tests/                             # Specs only, one per Jira item (kan_4.spec.ts)
-├── playwright.config.ts               # Playwright config (testDir: ./tests, reporters, baseURL)
+├── tests/
+│   ├── ui/                            # Browser specs: Playwright project "ui" (kan_4.spec.ts)
+│   └── api/                           # HTTP specs, no browser: Playwright project "api"
+├── playwright.config.ts               # Projects api (tests/api) and ui (tests/ui), reporters, baseURL
 ├── allurerc.mjs                       # Allure report config (name, history, grouping)
 ├── src/jira.ts                        # Jira REST API v3 client
 ├── scripts/
@@ -32,7 +37,7 @@ from those items, and results are written back to Jira.
 ├── .github/
 │   ├── workflows/                     # ci.yml, nightly.yml, manual.yml → shared test-suite.yml
 │   └── dependabot.yml                 # Weekly dependency update PRs
-├── .claude/skills/                    # Claude Code skills: automate-jira-item, create-jira-items, add-page-object, debug-test-failure
+├── .claude/skills/                    # Claude Code skills: automate-jira-item, create-jira-items, add-page-object, add-api-client, debug-test-failure
 ├── CLAUDE.md                          # Project context and standards for Claude Code
 └── .env                               # Local credentials (not committed)
 ```
@@ -60,7 +65,9 @@ JIRA_PROJECT_KEY=KAN
 ## Running tests
 
 ```bash
-npm test             # run all tests headless
+npm test             # run all tests headless (api + ui)
+npx playwright test --project=api   # API tests only: fast, no browser
+npx playwright test --project=ui    # UI tests only
 npx playwright test --grep @KAN-4                      # one Jira item
 BASE_URL=https://other-env.example.com npm test        # another environment
 npx playwright test --headed
@@ -96,6 +103,41 @@ Conventions:
 - Set Allure labels in a `beforeEach` with `allure-js-commons`: `epic` (Sauce Demo storefront), `feature` (area, e.g. Navigation, Cart), `story` (`<KEY> · <summary>`) and `severity` (from the Jira priority). The Allure report groups tests by epic → feature → story.
 - Test data goes in `test-data/`, never inline credentials.
 
+## API tests
+
+API tests call the store's public Shopify AJAX API (`/products.json`, `/products/<handle>.js`, `/cart/*.js`,
+`/search/suggest.json`) without a browser. They live in `tests/api/` and run in the `api` Playwright project:
+
+```ts
+projects: [
+  { name: 'api', testDir: './tests/api', workers: 2, use: { extraHTTPHeaders: { Accept: 'application/json' } } },
+  { name: 'ui',  testDir: './tests/ui',  use: { ...devices['Desktop Chrome'] } },
+],
+```
+
+The client layer mirrors the Page Object Model: specs call clients from fixtures, and clients return an `ApiResult`
+whose `body()` is validated against a Zod schema, so a contract change fails with a precise error:
+
+```ts
+test('adds a product to the cart', async ({ productsApi, cartApi }) => {
+  const variant = (await (await productsApi.byHandle('noir-jacket')).body()).variants[0];
+  const add = await cartApi.add(variant.id, 2);
+  await expect(add.response).toBeOK();
+  const cart = await (await cartApi.getCart()).body();
+  expect(cart.total_price).toBe(variant.price * 2); // pence
+});
+```
+
+Each test has its own `request` context, so its own cookies and its own cart. In Allure, API tests are grouped under
+the **Sauce Demo API** epic.
+
+> **API tests run locally only, not in CI.** The store sits behind Cloudflare bot protection, which blocks non-browser
+> HTTP traffic from cloud runners (HTTP 429 with `Retry-After: 60`, persisting through retries) while browsers keep
+> working. All workflows therefore run the `ui` project only. Run API tests with `npx playwright test --project=api`
+> before pushing. The `api` project is capped at 2 workers, `BaseClient` spaces requests and retries 429 honoring
+> `Retry-After`, recording each retry as a `rate-limited` annotation. To run API tests in CI, point them at an API that
+> allows automated traffic (a Shopify development store you control, or a practice API).
+
 ## Jira client (`src/jira.ts`)
 
 | Function | Description |
@@ -116,19 +158,21 @@ The workflow is packaged as Claude Code skills in `.claude/skills/`:
 | `/automate-jira-item KAN-5` | Pick up the item, write page objects + spec, verify, push a branch, add the Jira note with GitHub links, move to Done |
 | `/create-jira-items cart` | Explore an area of the store and create Jira stories with testable acceptance criteria |
 | `/add-page-object CartPage` | Add a page object or component with verified locators and register its fixture |
+| `/add-api-client OrdersClient` | Add an API client and Zod schema verified against the live endpoint, and register its fixture |
 | `/debug-test-failure <run>` | Find and fix the root cause of a failing or flaky test, locally or in CI |
 
 Tests never place real orders: they stop at the checkout page. Standards and guardrails are in `CLAUDE.md`.
 
 ## CI
 
-Three GitHub Actions workflows share one reusable job definition (`test-suite.yml`):
+Three GitHub Actions workflows share one reusable job definition (`test-suite.yml`). They run the **UI** project
+only. API tests run locally (see [API tests](#api-tests)).
 
 | Workflow | File | Trigger | Runs | Reports |
 |---|---|---|---|---|
-| **CI** (PR check) | `ci.yml` | Every pull request into `main`/`master` | Full suite | Downloadable artifact |
-| **CI** | `ci.yml` | Every push to `main`/`master` | Full suite | Published to GitHub Pages |
-| **Nightly regression** | `nightly.yml` | Daily at 05:00 UTC (02:00 UTC-3), or *Run workflow* | Full suite on `main` | Published to GitHub Pages |
+| **CI** (PR check) | `ci.yml` | Every pull request into `main`/`master` | Full UI suite | Downloadable artifact |
+| **CI** | `ci.yml` | Every push to `main`/`master` | Full UI suite | Published to GitHub Pages |
+| **Nightly regression** | `nightly.yml` | Daily at 05:00 UTC (02:00 UTC-3), or *Run workflow* | Full UI suite on `main` | Published to GitHub Pages |
 | **Manual run** | `manual.yml` | *Run workflow*, any branch | Filtered subset (`grep`) | Downloadable artifact |
 
 Failures are annotated in each run via the `github` reporter, and the run summary lists the inputs, report links and

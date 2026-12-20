@@ -23,12 +23,16 @@
       ],
       "@utils/*": [
         "./utils/*"
+      ],
+      "@api": [
+        "./api/index.ts"
       ]
     }
   },
   "include": [
     "playwright.config.ts",
     "tests/**/*.ts",
+    "api/**/*.ts",
     "pages/**/*.ts",
     "fixtures/**/*.ts",
     "test-data/**/*.ts",

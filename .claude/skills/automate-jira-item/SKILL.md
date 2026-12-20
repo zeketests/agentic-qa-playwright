@@ -40,11 +40,16 @@ don't move to Jira "Done" unless every check in phase 4 passed.
 
 ## Phase 3: Implement
 
-7. Reuse existing page objects and components first (`pages/`, `pages/components/`). For anything missing,
+7. Choose the layer for each AC. Use **API** (`tests/api/`, clients in `api/`, the `add-api-client` skill) for data
+   and business rules: prices, stock, cart totals, validation and error responses. Use **UI** (`tests/ui/`, page
+   objects) for what the user sees and does. An item can need both: write `tests/api/<key>.spec.ts` and
+   `tests/ui/<key>.spec.ts` with the same tags. For API ACs, check the endpoint's real responses first (Playwright MCP
+   `browser_evaluate` with `fetch`).
+8. Reuse existing page objects and components first (`pages/`, `pages/components/`). For anything missing,
    follow the `add-page-object` skill: new locators and actions go in page objects, never in the spec.
-8. Put any new static data (products, prices, paths) in `test-data/`.
-9. Write `tests/<key_lowercase_with_underscore>.spec.ts` (KAN-5 → `kan_5.spec.ts`) from `template.spec.ts` in this
-   skill's folder:
+9. Put any new static data (products, prices, paths) in `test-data/`.
+10. Write `tests/ui/` and/or `tests/api/<key_lowercase_with_underscore>.spec.ts` (KAN-5 → `kan_5.spec.ts`) from
+   `template.spec.ts` in this skill's folder (for API specs use `epic('Sauce Demo API')`, `feature('<Area> API')`):
    - `@smoke` tag on the 1–3 core happy-path tests
    - one `test.describe` titled `<KEY> · <summary without the [Sauce Demo] prefix>`, tagged `['@<KEY>', '@<area>']`
    - Allure labels in `beforeEach`: epic, feature (area), story, severity (mapped from the Jira priority)
@@ -54,34 +59,35 @@ don't move to Jira "Done" unless every check in phase 4 passed.
 
 ## Phase 4: Verify
 
-10. Run all of these. All must pass:
+11. Run all of these. All must pass:
     ```bash
     npx tsc --noEmit -p .
     npx playwright test --grep @<KEY>
     npx playwright test --grep @<KEY> --repeat-each=3
     npm test
     ```
-    `npm test` checks that the change didn't break other specs.
-11. On failure, find the root cause from the error, `test-results/**/error-context.md` and the trace (see the
+    `npm test` checks that the change didn't break other specs. It runs both projects locally. CI runs only `ui`, so
+    API specs are verified **only** by this local run: never skip it for API changes.
+12. On failure, find the root cause from the error, `test-results/**/error-context.md` and the trace (see the
     `debug-test-failure` skill), then fix the selector, wait or page object. Never weaken an assertion to get green.
-12. Check the spec against the AC list: every AC is covered by an assertion or documented as a deviation.
+13. Check the spec against the AC list: every AC is covered by an assertion or documented as a deviation.
 
 ## Phase 5: Deliver
 
-13. Commit (normal, descriptive message) and push:
+14. Commit (normal, descriptive message) and push:
     ```bash
     git add -A && git commit -m "Add <KEY> tests: <summary>" && git push -u origin HEAD
     ```
-14. Add the Jira note. The command builds branch, test file and commit links from git, and refuses to run if the branch
+15. Add the Jira note. The command builds branch, test file and commit links from git, and refuses to run if the branch
     isn't pushed or has uncommitted changes:
     ```bash
-    npm run jira -- done-note <KEY> tests/<file>.spec.ts "<optional: behavior differences found in phase 2>"
+    npm run jira -- done-note <KEY> tests/<ui|api>/<file>.spec.ts "<optional: behavior differences found in phase 2>"
     ```
-15. Move the item to Done:
+16. Move the item to Done:
     ```bash
     npm run jira -- move <KEY> Done
     ```
-16. Only open or merge a pull request into `main` if the user asks.
+17. Only open or merge a pull request into `main` if the user asks.
 
 ## Report to the user
 

@@ -4,6 +4,7 @@ run-name: "Manual run · ${{ inputs.grep || 'all tests' }} · ${{ github.ref_nam
 
 # Any subset of the suite on any branch, from Actions → Manual run → Run workflow, or:
 #   gh workflow run manual.yml --ref <branch> -f grep=@smoke
+# UI tests only: API tests are blocked from CI runners by the store (see test-suite.yml) and run locally.
 # Reports are a downloadable artifact; they are not published to GitHub Pages.
 on:
   workflow_dispatch:

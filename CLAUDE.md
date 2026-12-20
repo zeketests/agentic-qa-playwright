@@ -30,23 +30,31 @@ pages/                       Page Object Model (@pages)
   BasePage.ts                Shared layout (header, side menu, footer) and goto(path?)
   HomePage.ts, CatalogPage.ts, ProductPage.ts, ...
   components/                Reusable UI: Header, SideMenu, Footer, ProductGrid
-fixtures/index.ts            test.extend(): page objects injected as fixtures (@fixtures)
+api/                         API clients: the Page Object Model for HTTP (@api)
+  BaseClient.ts, ApiResult.ts   Request helpers; responses validated against Zod schemas
+  ProductsClient.ts, CartClient.ts, SearchClient.ts
+  schemas/                   Zod response contracts (product, cart, search, error)
+fixtures/                    test.extend(): ui.ts (page objects) + api.ts (clients), merged in index.ts (@fixtures)
 test-data/                   Static test data (@test-data/*)
 utils/                       Non-page helpers (@utils/*)
-tests/                       Specs only, one per Jira item: <key>.spec.ts
+tests/
+  ui/                        Browser specs (Playwright project "ui"): <key>.spec.ts
+  api/                       HTTP specs, no browser (Playwright project "api"): <key>.spec.ts
 src/jira.ts                  Jira REST API v3 client
 scripts/jira.ts              Jira CLI (npm run jira -- <command>)
 scripts/trace-links.mjs      CI: trace viewer links for failed tests
 .claude/skills/              Project skills (procedures, templates)
 allurerc.mjs                 Allure report configuration
-playwright.config.ts         Playwright configuration (testDir: ./tests)
+playwright.config.ts         Playwright configuration: projects api (tests/api) and ui (tests/ui)
 .github/workflows/           CI, nightly and manual runs (shared test-suite.yml)
 ```
 
 ## Commands
 
 ```bash
-npm test                                  # run the whole suite
+npm test                                  # run the whole suite (api + ui)
+npx playwright test --project=api         # API tests only (fast, no browser)
+npx playwright test --project=ui          # UI tests only
 npx playwright test --grep @KAN-4         # run the tests of one Jira item
 npx playwright test --grep @smoke         # run the smoke suite
 npx playwright test --repeat-each=3       # check new tests for flakiness
@@ -79,13 +87,16 @@ Procedures live in project skills (`.claude/skills/`). Use them instead of impro
 | `/automate-jira-item <KEY>` | Automate one Jira item end to end: pick up → branch → explore → page objects + spec → verify → push → Jira note → Done |
 | `/create-jira-items <scope>` | Explore the store and create well-formed Jira stories with testable acceptance criteria |
 | `/add-page-object <Name>` | Add or extend a page object or component with verified locators and register its fixture |
+| `/add-api-client <Name>` | Add or extend an API client and its Zod response schema, verified against the live endpoint, and register its fixture |
 | `/debug-test-failure [run \| test]` | Find the root cause of a failing or flaky test (locally or in CI), fix it and re-verify |
 
 ## Workflow summary
 
 1. **Pick up:** read the item, move it to In Progress, branch `feature/<key>-<short-description>` from `main`.
 2. **Explore:** verify every selector and behavior on the live site with the Playwright MCP.
-3. **Implement:** page objects in `pages/`, spec in `tests/<key>.spec.ts` (KAN-4 → `kan_4.spec.ts`).
+3. **Implement:** choose the layer: **API** for data and business rules (prices, stock, totals, validation), **UI** for
+   what the user sees and does. Page objects in `pages/` or clients in `api/`; spec in `tests/ui/` or `tests/api/`,
+   named by key (KAN-4 → `kan_4.spec.ts`). An item can have both.
 4. **Verify:** spec passes, also with `--repeat-each=3`. `tsc` and the full suite pass.
 5. **Deliver:** commit, push, add the Jira `done-note`, move the item to Done.
 
@@ -102,10 +113,24 @@ Never update Jira while a test is failing.
 - Define locators as `readonly` fields in the constructor, scoped to their region (`header.root.getByRole(...)`).
 - Put helpers that are not user actions in `utils/`.
 
+### API tests
+- API specs live in `tests/api/` and run in the `api` project, which has no browser and is capped at 2 workers.
+- **API tests run locally only, never in CI.** The store's Cloudflare bot protection blocks non-browser HTTP from CI
+  runners (persistent 429). Workflows run the `ui` project only. Run `npx playwright test --project=api` locally
+  before pushing API changes. Never try to bypass the protection (spoofed browser user agents, IP rotation).
+- The store also rate-limits bursts locally. `BaseClient` retries 429 with backoff, honoring `Retry-After`, and records each retry as a `rate-limited` annotation in the report. Don't add other retry logic.
+- Endpoints are called only through clients in `api/` (`productsApi`, `cartApi`, `searchApi` fixtures). Specs never build URLs or call `request` directly.
+- Clients return an `ApiResult`. Assert the status in the spec (`await expect(res.response).toBeOK()`, `expect(res.status).toBe(422)`), then read `await res.body()`, which validates the JSON against the Zod schema, or `await res.error()` for 4xx bodies.
+- Every response body gets a Zod schema in `api/schemas/`: it is the contract. Model only the fields tests rely on.
+- Shopify AJAX prices are integers in pence (`6000` = £60.00) except in `/products.json` (`"60.00"`).
+- Each test gets its own `request` context, so its own cookies and its own empty cart. Never share cart state between tests.
+- Look up dynamic ids (variant ids) through the API in the test. Don't hard-code them in `test-data/`.
+
 ### Fixtures and imports
 - Import `test` and `expect` from `@fixtures`, never from `@playwright/test`.
-- Get page objects from fixtures (`async ({ homePage }) => ...`). Do not instantiate them in specs.
-- Use the path aliases `@pages`, `@fixtures`, `@test-data/*` and `@utils/*`.
+- Get page objects and API clients from fixtures (`async ({ homePage, cartApi }) => ...`). Do not instantiate them in specs.
+- UI fixtures live in `fixtures/ui.ts`, API fixtures in `fixtures/api.ts`, merged with `mergeTests` in `fixtures/index.ts`.
+- Use the path aliases `@pages`, `@api`, `@fixtures`, `@test-data/*` and `@utils/*`.
 
 ### Selectors
 - Use role-based and user-facing locators: `getByRole`, `getByLabel`, `getByPlaceholder`, `getByText`.
@@ -130,8 +155,8 @@ In a `beforeEach`, set labels with `allure-js-commons`:
 
 | Label | Value |
 |---|---|
-| `epic` | `Sauce Demo storefront` |
-| `feature` | Area: Navigation, Catalog, Product, Cart, Checkout, Search, Account |
+| `epic` | UI: `Sauce Demo storefront` · API: `Sauce Demo API` |
+| `feature` | UI area: Navigation, Catalog, Product, Cart, Checkout, Search, Account · API: `<Area> API` (Products API, Cart API, ...) |
 | `story` | `<KEY> · <summary>` |
 | `severity` | From the Jira priority: Highest → blocker, High → critical, Medium → normal, Low → minor, Lowest → trivial |
 
@@ -176,6 +201,7 @@ test.describe('KAN-4 · Homepage, header and main navigation', { tag: ['@KAN-4',
   - **Nightly regression** (`nightly.yml`): daily at 05:00 UTC. Runs the full suite on `main` and publishes reports.
   - **Manual run** (`manual.yml`): any branch, filtered: `gh workflow run manual.yml --ref <branch> -f grep=@smoke`
     (inputs `grep`, `grep_invert`, `repeat_each`). Reports are an artifact only.
+  - All three run the `ui` project only. API tests are local-only (see API tests).
 - Pin new actions to a full commit SHA with the version in a comment (`uses: owner/action@<sha> # v1.2.3`), give jobs
   least-privilege `permissions` and a `timeout-minutes`, and pass inputs to scripts through `env`. Dependabot keeps the pins current.
 - Reports are published even when tests fail. Failed tests keep a `trace.zip` and a video (`retain-on-failure`), and
@@ -192,6 +218,6 @@ test.describe('KAN-4 · Homepage, header and main navigation', { tag: ['@KAN-4',
 ## Definition of done
 - [ ] Every acceptance criterion is covered by an assertion, or its deviation is documented in Jira
 - [ ] The spec passes locally, including `--repeat-each=3`, and `tsc` passes
-- [ ] The test follows the Page Object Model, selector, fixture and Allure rules above
+- [ ] The test follows the Page Object Model / API client, selector, fixture and Allure rules above
 - [ ] The branch is pushed and the Jira `done-note` has the branch, test file and commit links
 - [ ] The Jira item is in **Done**
