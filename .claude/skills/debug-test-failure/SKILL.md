@@ -18,7 +18,7 @@ gh run download <run-id> -p 'test-reports-*' -D /tmp/test-reports-<run-id> # Pla
 ```
 - The run summary's **Traces of failed tests** section links each failed attempt to https://trace.playwright.dev.
   Share these links with the user.
-- The published reports are at https://zeketests.github.io/demo-qa-ai/ (Allure) and `/playwright/`. They show the
+- The published reports are at https://zeketests.github.io/agentic-qa-playwright/ (Allure) and `/playwright/`. They show the
   **latest** run on `main`, which may not be the failing one.
 
 **Locally:**

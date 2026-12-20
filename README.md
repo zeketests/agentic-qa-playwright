@@ -1,4 +1,4 @@
-# demo-qa-ai
+# agentic-qa-playwright
 
 AI-assisted QA automation for the [Sauce Demo Shopify store](https://sauce-demo.myshopify.com/).
 Jira work items describe the store's features and acceptance criteria. Playwright tests are generated
@@ -191,8 +191,8 @@ The latest CI or nightly run is published to GitHub Pages, even when tests fail:
 
 | Report | URL |
 |---|---|
-| Allure (main report: trends, history, flaky detection, steps, attachments) | https://zeketests.github.io/demo-qa-ai/ |
-| Playwright HTML report (traces) | https://zeketests.github.io/demo-qa-ai/playwright/ |
+| Allure (main report: trends, history, flaky detection, steps, attachments) | https://zeketests.github.io/agentic-qa-playwright/ |
+| Playwright HTML report (traces) | https://zeketests.github.io/agentic-qa-playwright/playwright/ |
 
 Allure keeps up to 30 runs of history: published runs download the previous `history/history.jsonl` from the site
 before generating the new report. Each deployment replaces the previous site. Every run, including manual ones, also
