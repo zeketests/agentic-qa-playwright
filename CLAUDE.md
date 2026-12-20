@@ -41,7 +41,7 @@ scripts/trace-links.mjs      CI: trace viewer links for failed tests
 .claude/skills/              Project skills (procedures, templates)
 allurerc.mjs                 Allure report configuration
 playwright.config.ts         Playwright configuration
-.github/workflows/           CI: tests, Allure + Playwright reports to GitHub Pages
+.github/workflows/           CI, nightly and manual runs (shared test-suite.yml)
 ```
 
 ## Commands
@@ -171,10 +171,13 @@ test.describe('KAN-4 · Homepage, header and main navigation', { tag: ['@KAN-4',
 ```
 
 ## CI and reports
-- On every push to `main` or `master`, GitHub Actions runs the suite and publishes the Allure and Playwright reports to GitHub Pages, including when tests fail.
-- The **Manual Tests** workflow runs any subset on any branch: `gh workflow run manual-tests.yml --ref <branch> -f grep=@smoke`
-  (inputs: `grep`, `grep_invert`, `repeat_each`). Its reports are an artifact and are not published to Pages.
-- Failed tests keep a `trace.zip` and a video (`retain-on-failure`). The run summary links each failed attempt to https://trace.playwright.dev.
+- Workflows in `.github/workflows/` share one reusable definition, `test-suite.yml`. Change the steps there, not in the callers.
+  - **CI** (`ci.yml`): every push to `main`/`master`. Runs the full suite and publishes reports to GitHub Pages.
+  - **Nightly regression** (`nightly.yml`): daily at 05:00 UTC. Runs the full suite on `main` and publishes reports.
+  - **Manual run** (`manual.yml`): any branch, filtered: `gh workflow run manual.yml --ref <branch> -f grep=@smoke`
+    (inputs `grep`, `grep_invert`, `repeat_each`). Reports are an artifact only.
+- Reports are published even when tests fail. Failed tests keep a `trace.zip` and a video (`retain-on-failure`), and
+  the run summary links them to https://trace.playwright.dev.
 - Reports are public. Never put real personal data or credentials in tests, test data or attachments.
 
 ## Guardrails

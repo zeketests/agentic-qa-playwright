@@ -1,0 +1,19 @@
+name: Nightly regression
+
+# Full suite every night against the live store, on the default branch, reports published to GitHub Pages.
+# 05:00 UTC = 02:00 in Buenos Aires (UTC-3). GitHub may start scheduled runs a few minutes late.
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch: {} # "Run workflow" button to start a nightly run on demand
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  suite:
+    uses: ./.github/workflows/test-suite.yml
+    with:
+      publish: true

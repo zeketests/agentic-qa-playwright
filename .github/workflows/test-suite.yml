@@ -1,0 +1,155 @@
+name: Test suite (reusable)
+
+# Shared job definition for ci.yml, nightly.yml and manual.yml: runs Playwright, builds the
+# Allure and Playwright reports and, when `publish` is true, deploys them to GitHub Pages.
+on:
+  workflow_call:
+    inputs:
+      grep:
+        description: Only run tests matching this tag or title regex. Empty = all tests
+        type: string
+        default: ""
+      grep_invert:
+        description: Skip tests matching this tag or title regex
+        type: string
+        default: ""
+      repeat_each:
+        description: Run each test N times
+        type: string
+        default: "1"
+      publish:
+        description: Publish the reports to GitHub Pages (default branch only)
+        type: boolean
+        default: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      # Inputs reach the shell through env vars, never interpolated into the script (no injection).
+      # A filter that matches no tests makes Playwright fail, so typos don't pass silently.
+      - name: Run Playwright tests
+        env:
+          GREP: ${{ inputs.grep }}
+          GREP_INVERT: ${{ inputs.grep_invert }}
+          REPEAT_EACH: ${{ inputs.repeat_each }}
+        run: |
+          args=(--repeat-each="$REPEAT_EACH")
+          [ -n "$GREP" ] && args+=(--grep "$GREP")
+          [ -n "$GREP_INVERT" ] && args+=(--grep-invert "$GREP_INVERT")
+          echo "npx playwright test ${args[*]}"
+          npx playwright test "${args[@]}"
+
+      # Published runs restore the run history so Allure can show trends and flaky tests.
+      - name: Download previous Allure history
+        if: ${{ !cancelled() && inputs.publish }}
+        run: |
+          mkdir -p allure-history
+          curl -fsSL "${PAGES_URL}history/history.jsonl" -o allure-history/history.jsonl \
+            || { rm -f allure-history/history.jsonl; echo "No previous history found"; }
+
+      - name: Generate Allure report
+        if: ${{ !cancelled() }}
+        run: npx allure generate --clean
+
+      - name: Upload reports (artifact)
+        id: upload
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            allure-report/
+            playwright-report/
+          retention-days: 30
+
+      # Site layout: / = Allure, /playwright/ = Playwright HTML report, /history/ = Allure history for the next run.
+      - name: Assemble GitHub Pages site
+        if: ${{ !cancelled() && inputs.publish }}
+        run: |
+          mkdir -p _site/playwright _site/history
+          cp -r allure-report/. _site/
+          cp -r playwright-report/. _site/playwright/
+          cp allure-history/history.jsonl _site/history/ 2>/dev/null || true
+
+      - name: Upload site (GitHub Pages)
+        if: ${{ !cancelled() && inputs.publish }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site/
+
+      - name: Add run summary
+        if: ${{ !cancelled() }}
+        env:
+          GREP: ${{ inputs.grep }}
+          GREP_INVERT: ${{ inputs.grep_invert }}
+          REPEAT_EACH: ${{ inputs.repeat_each }}
+          PUBLISH: ${{ inputs.publish }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          {
+            echo "### 🧪 Test run"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Trigger | \`${GITHUB_EVENT_NAME}\` |"
+            echo "| Branch | \`${GITHUB_REF_NAME}\` |"
+            echo "| grep | \`${GREP:-(all tests)}\` |"
+            echo "| grep invert | \`${GREP_INVERT:-(none)}\` |"
+            echo "| repeat each | ${REPEAT_EACH} |"
+            echo ""
+            if [ "$PUBLISH" = "true" ]; then
+              echo "**Reports:** [Allure](${PAGES_URL}) · [Playwright](${PAGES_URL}playwright/) · [download](${ARTIFACT_URL})"
+              echo ""
+              echo "### 🔍 Traces of failed tests"
+              echo ""
+              node scripts/trace-links.mjs test-results.json "${PAGES_URL}playwright/"
+            else
+              echo "**Reports:** [download Allure + Playwright reports](${ARTIFACT_URL}), then run \`npx allure open allure-report\` or \`npx playwright show-report playwright-report\`."
+              echo ""
+              echo "### 🔍 Traces of failed tests"
+              echo ""
+              echo "Inside the downloaded artifact: drop a file on https://trace.playwright.dev or run \`npx playwright show-trace <file>\`."
+              echo ""
+              node scripts/trace-links.mjs test-results.json
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Publishes the reports even when tests fail, so failures can be inspected from the link.
+  # Permissions (pages: write, id-token: write) come from the calling workflow.
+  deploy-report:
+    needs: test
+    if: ${{ !cancelled() && inputs.publish && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+      - name: Add report links
+        run: |
+          URL="${{ steps.deployment.outputs.page_url }}"
+          echo "::notice title=Allure report::${URL}"
+          echo "::notice title=Playwright report::${URL}playwright/"

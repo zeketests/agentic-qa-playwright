@@ -6,15 +6,15 @@ argument-hint: [CI run URL | run id | test name | @KEY]
 
 # Debug a failing test
 
-Input: **$ARGUMENTS**. This can be a CI run, a test name or tag, or nothing (then use the latest failing run on `main`).
+Input: **$ARGUMENTS**. This can be a CI run, a test name or tag, or nothing (then use the latest failing run: CI, nightly or manual).
 
 ## 1. Collect evidence
 
 **From CI:**
 ```bash
-gh run list --workflow playwright.yml --status failure --limit 5      # find the run if none was given
+gh run list --status failure --limit 5                                # CI, Nightly regression or Manual run
 gh run view <run-id> --log-failed                                      # failing step output and errors
-gh run download <run-id> -n test-reports -D /tmp/test-reports-<run-id> # Playwright + Allure reports
+gh run download <run-id> -p 'test-reports-*' -D /tmp/test-reports-<run-id> # Playwright + Allure reports
 ```
 - The run summary's **Traces of failed tests** section links each failed attempt to https://trace.playwright.dev.
   Share these links with the user.
