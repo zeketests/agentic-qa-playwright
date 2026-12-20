@@ -59,7 +59,7 @@ export const apiTest = base.extend<ApiFixtures>({
 ## Spec usage
 
 ```ts
-// tests/api/<key>.spec.ts
+// tests/api/<feature>.spec.ts
 import * as allure from 'allure-js-commons';
 import { expect, test } from '@fixtures';
 

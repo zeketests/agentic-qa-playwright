@@ -1,4 +1,4 @@
-// Template for tests/<key>.spec.ts. Replace every <...> placeholder.
+// Template for tests/ui/<area>/<feature>.spec.ts or tests/api/<feature>.spec.ts. Replace every <...> placeholder.
 import * as allure from 'allure-js-commons';
 import { expect, test } from '@fixtures';
 // import { <DATA> } from '@test-data/<file>';

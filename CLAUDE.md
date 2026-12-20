@@ -38,8 +38,8 @@ fixtures/                    test.extend(): ui.ts (page objects) + api.ts (clien
 test-data/                   Static test data (@test-data/*)
 utils/                       Non-page helpers (@utils/*)
 tests/
-  ui/                        Browser specs (Playwright project "ui"): <key>.spec.ts
-  api/                       HTTP specs, no browser (Playwright project "api"): <key>.spec.ts
+  ui/<area>/                 Browser specs (Playwright project "ui"), named by feature: account/registration.spec.ts
+  api/                       HTTP specs, no browser (Playwright project "api"), named by feature
 src/jira.ts                  Jira REST API v3 client
 scripts/jira.ts              Jira CLI (npm run jira -- <command>)
 scripts/trace-links.mjs      CI: trace viewer links for failed tests
@@ -73,7 +73,7 @@ npm run jira -- todo                          # items in the "To Do" category
 npm run jira -- show KAN-5                    # description as plain text
 npm run jira -- move KAN-5 "In Progress"      # transition by status name (In Progress | Done)
 npm run jira -- append KAN-5 "text"           # append to the description (never overwrites)
-npm run jira -- done-note KAN-5 tests/kan_5.spec.ts ["extra note"]
+npm run jira -- done-note KAN-5 tests/ui/cart/mini-cart.spec.ts ["extra note"]
                                               # ✅ note with branch, test file and commit links; needs a pushed branch
 npm run jira -- create items.json             # create items from a JSON array (see the create-jira-items skill)
 ```
@@ -96,7 +96,7 @@ Procedures live in project skills (`.claude/skills/`). Use them instead of impro
 2. **Explore:** verify every selector and behavior on the live site with the Playwright MCP.
 3. **Implement:** choose the layer: **API** for data and business rules (prices, stock, totals, validation), **UI** for
    what the user sees and does. Page objects in `pages/` or clients in `api/`; spec in `tests/ui/` or `tests/api/`,
-   named by key (KAN-4 → `kan_4.spec.ts`). An item can have both.
+   named by feature, not by Jira key (see Spec files). An item can have both.
 4. **Verify:** spec passes, also with `--repeat-each=3`. `tsc` and the full suite pass.
 5. **Deliver:** commit, push, add the Jira `done-note`, move the item to Done.
 
@@ -135,6 +135,14 @@ Never update Jira while a test is failing.
 ### Selectors
 - Use role-based and user-facing locators: `getByRole`, `getByLabel`, `getByPlaceholder`, `getByText`.
 - Never use XPath. Avoid CSS selectors. Fall back to a stable id only when an element has no role, label or text, and add a comment explaining why (e.g. the mini-cart drawer `#drawer`).
+
+### Spec files
+- Name specs after the feature or flow they test, in kebab-case, never after the Jira key: tickets close, features stay.
+  UI specs go in an area folder: `tests/ui/<area>/<feature>.spec.ts` (`tests/ui/account/registration.spec.ts`,
+  `tests/ui/navigation/homepage-navigation.spec.ts`). API specs: `tests/api/<feature>.spec.ts`.
+- One spec per feature. When a new Jira item extends a feature that already has a spec, add its tests to that spec in a
+  new `test.describe` for the item, instead of creating a new file.
+- Traceability to Jira lives in the `@<KEY>` tag, the describe title and the Allure `story` label, not in the file name.
 
 ### Spec structure
 - One `test.describe` per Jira item, titled `<KEY> · <summary>` and tagged with the key: `{ tag: ['@KAN-4', '@<area>'] }`.
