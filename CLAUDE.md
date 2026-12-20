@@ -115,7 +115,10 @@ Never update Jira while a test is failing.
 
 ### API tests
 - API specs live in `tests/api/` and run in the `api` project, which has no browser and is capped at 2 workers.
-- The store rate-limits bursts (HTTP 429), especially from CI runners. `BaseClient` retries 429 with backoff, honoring `Retry-After`, and records each retry as a `rate-limited` annotation in the report. Don't add other retry logic.
+- **API tests run locally only, never in CI.** The store's Cloudflare bot protection blocks non-browser HTTP from CI
+  runners (persistent 429). Workflows run the `ui` project only. Run `npx playwright test --project=api` locally
+  before pushing API changes. Never try to bypass the protection (spoofed browser user agents, IP rotation).
+- The store also rate-limits bursts locally. `BaseClient` retries 429 with backoff, honoring `Retry-After`, and records each retry as a `rate-limited` annotation in the report. Don't add other retry logic.
 - Endpoints are called only through clients in `api/` (`productsApi`, `cartApi`, `searchApi` fixtures). Specs never build URLs or call `request` directly.
 - Clients return an `ApiResult`. Assert the status in the spec (`await expect(res.response).toBeOK()`, `expect(res.status).toBe(422)`), then read `await res.body()`, which validates the JSON against the Zod schema, or `await res.error()` for 4xx bodies.
 - Every response body gets a Zod schema in `api/schemas/`: it is the contract. Model only the fields tests rely on.
@@ -196,8 +199,9 @@ test.describe('KAN-4 · Homepage, header and main navigation', { tag: ['@KAN-4',
   - **CI** (`ci.yml`): every pull request into `main` runs the full suite as a check (artifact only). Every push to
     `main`/`master` runs it again and publishes the reports to GitHub Pages. Only merge PRs whose CI check passed.
   - **Nightly regression** (`nightly.yml`): daily at 05:00 UTC. Runs the full suite on `main` and publishes reports.
-  - **Manual run** (`manual.yml`): any branch, filtered: `gh workflow run manual.yml --ref <branch> -f project=api -f grep=@smoke`
-    (inputs `project` all/api/ui, `grep`, `grep_invert`, `repeat_each`). Reports are an artifact only.
+  - **Manual run** (`manual.yml`): any branch, filtered: `gh workflow run manual.yml --ref <branch> -f grep=@smoke`
+    (inputs `grep`, `grep_invert`, `repeat_each`). Reports are an artifact only.
+  - All three run the `ui` project only. API tests are local-only (see API tests).
 - Pin new actions to a full commit SHA with the version in a comment (`uses: owner/action@<sha> # v1.2.3`), give jobs
   least-privilege `permissions` and a `timeout-minutes`, and pass inputs to scripts through `env`. Dependabot keeps the pins current.
 - Reports are published even when tests fail. Failed tests keep a `trace.zip` and a video (`retain-on-failure`), and

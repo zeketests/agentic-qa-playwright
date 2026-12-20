@@ -66,7 +66,8 @@ don't move to Jira "Done" unless every check in phase 4 passed.
     npx playwright test --grep @<KEY> --repeat-each=3
     npm test
     ```
-    `npm test` checks that the change didn't break other specs.
+    `npm test` checks that the change didn't break other specs. It runs both projects locally. CI runs only `ui`, so
+    API specs are verified **only** by this local run: never skip it for API changes.
 12. On failure, find the root cause from the error, `test-results/**/error-context.md` and the trace (see the
     `debug-test-failure` skill), then fix the selector, wait or page object. Never weaken an assertion to get green.
 13. Check the spec against the AC list: every AC is covered by an assertion or documented as a deviation.

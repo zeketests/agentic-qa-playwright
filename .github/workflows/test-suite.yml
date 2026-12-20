@@ -15,9 +15,11 @@ on:
         type: string
         default: ""
       project:
-        description: Playwright project to run (api | ui). Empty = all projects
+        description: >-
+          Playwright project to run. Defaults to ui: the store's bot protection (Cloudflare) blocks
+          non-browser HTTP from CI runners with 429, so API tests run locally only
         type: string
-        default: ""
+        default: ui
       repeat_each:
         description: Run each test N times
         type: string
@@ -122,7 +124,7 @@ jobs:
             echo "|---|---|"
             echo "| Trigger | \`${GITHUB_EVENT_NAME}\` |"
             echo "| Branch | \`${GITHUB_REF_NAME}\` |"
-            echo "| Project | \`${PROJECT:-(all: api + ui)}\` |"
+            echo "| Project | \`${PROJECT:-(all)}\` |"
             echo "| grep | \`${GREP:-(all tests)}\` |"
             echo "| grep invert | \`${GREP_INVERT:-(none)}\` |"
             echo "| repeat each | ${REPEAT_EACH} |"

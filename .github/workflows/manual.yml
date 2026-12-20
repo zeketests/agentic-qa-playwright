@@ -1,18 +1,14 @@
 name: Manual run
 
-run-name: "Manual run · ${{ inputs.project }} · ${{ inputs.grep || 'all tests' }} · ${{ github.ref_name }}"
+run-name: "Manual run · ${{ inputs.grep || 'all tests' }} · ${{ github.ref_name }}"
 
 # Any subset of the suite on any branch, from Actions → Manual run → Run workflow, or:
-#   gh workflow run manual.yml --ref <branch> -f project=api -f grep=@smoke
+#   gh workflow run manual.yml --ref <branch> -f grep=@smoke
+# UI tests only: API tests are blocked from CI runners by the store (see test-suite.yml) and run locally.
 # Reports are a downloadable artifact; they are not published to GitHub Pages.
 on:
   workflow_dispatch:
     inputs:
-      project:
-        description: "Test type to run"
-        type: choice
-        options: ["all", "api", "ui"]
-        default: "all"
       grep:
         description: "Only run tests matching this tag or title regex (e.g. @smoke, @KAN-4, @smoke|@cart). Empty = all tests"
         type: string
@@ -40,7 +36,6 @@ jobs:
   suite:
     uses: ./.github/workflows/test-suite.yml
     with:
-      project: ${{ inputs.project != 'all' && inputs.project || '' }}
       grep: ${{ inputs.grep }}
       grep_invert: ${{ inputs.grep_invert }}
       repeat_each: ${{ inputs.repeat_each }}

@@ -128,8 +128,15 @@ test('adds a product to the cart', async ({ productsApi, cartApi }) => {
 });
 ```
 
-Each test has its own `request` context, so its own cookies and its own cart. The project is capped at 2 workers
-because the store rate-limits bursts (HTTP 429). In Allure, API tests are grouped under the **Sauce Demo API** epic.
+Each test has its own `request` context, so its own cookies and its own cart. In Allure, API tests are grouped under
+the **Sauce Demo API** epic.
+
+> **API tests run locally only, not in CI.** The store sits behind Cloudflare bot protection, which blocks non-browser
+> HTTP traffic from cloud runners (HTTP 429 with `Retry-After: 60`, persisting through retries) while browsers keep
+> working. All workflows therefore run the `ui` project only. Run API tests with `npx playwright test --project=api`
+> before pushing. The `api` project is capped at 2 workers, `BaseClient` spaces requests and retries 429 honoring
+> `Retry-After`, recording each retry as a `rate-limited` annotation. To run API tests in CI, point them at an API that
+> allows automated traffic (a Shopify development store you control, or a practice API).
 
 ## Jira client (`src/jira.ts`)
 
@@ -158,13 +165,14 @@ Tests never place real orders: they stop at the checkout page. Standards and gua
 
 ## CI
 
-Three GitHub Actions workflows share one reusable job definition (`test-suite.yml`):
+Three GitHub Actions workflows share one reusable job definition (`test-suite.yml`). They run the **UI** project
+only. API tests run locally (see [API tests](#api-tests)).
 
 | Workflow | File | Trigger | Runs | Reports |
 |---|---|---|---|---|
-| **CI** (PR check) | `ci.yml` | Every pull request into `main`/`master` | Full suite | Downloadable artifact |
-| **CI** | `ci.yml` | Every push to `main`/`master` | Full suite | Published to GitHub Pages |
-| **Nightly regression** | `nightly.yml` | Daily at 05:00 UTC (02:00 UTC-3), or *Run workflow* | Full suite on `main` | Published to GitHub Pages |
+| **CI** (PR check) | `ci.yml` | Every pull request into `main`/`master` | Full UI suite | Downloadable artifact |
+| **CI** | `ci.yml` | Every push to `main`/`master` | Full UI suite | Published to GitHub Pages |
+| **Nightly regression** | `nightly.yml` | Daily at 05:00 UTC (02:00 UTC-3), or *Run workflow* | Full UI suite on `main` | Published to GitHub Pages |
 | **Manual run** | `manual.yml` | *Run workflow*, any branch | Filtered subset (`grep`) | Downloadable artifact |
 
 Failures are annotated in each run via the `github` reporter, and the run summary lists the inputs, report links and
@@ -196,14 +204,12 @@ Start **Actions → Manual run → Run workflow**, or use the CLI:
 
 ```bash
 gh workflow run manual.yml --ref feature/my-branch -f grep=@smoke
-gh workflow run manual.yml --ref main -f project=api -f grep=""
 gh workflow run manual.yml --ref main -f grep="@KAN-4" -f repeat_each=5
 gh workflow run manual.yml --ref main -f grep="" -f grep_invert=@slow
 ```
 
 | Input | Default | Meaning |
 |---|---|---|
-| `project` | `all` | `all`, `api` or `ui` |
 | `grep` | `@smoke` | Run only tests whose tags or title match this regex (`@smoke`, `@KAN-4`, `@smoke\|@cart`). Empty = all tests |
 | `grep_invert` | (empty) | Skip tests matching this regex |
 | `repeat_each` | `1` | Run each test 1, 3, 5 or 10 times to check for flakiness |
