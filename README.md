@@ -90,6 +90,7 @@ Conventions:
 - Import with the path aliases `@pages`, `@fixtures`, `@data/*`, `@utils/*` (defined in `tsconfig.json`).
 - One `test.step()` per step from the Jira item; every acceptance criterion maps to an `expect()`.
 - Tag tests with the Jira key (`{ tag: '@KAN-4' }`) and run one item with `npx playwright test --grep @KAN-4`.
+- Tag the few fast, critical checks of each area with `@smoke` at test level: `test('...', { tag: '@smoke' }, async (...) => {})`. Run them with `npx playwright test --grep @smoke`.
 - Set Allure labels in a `beforeEach` with `allure-js-commons`: `epic` (Sauce Demo storefront), `feature` (area, e.g. Navigation, Cart), `story` (`<KEY> · <summary>`) and `severity` (from the Jira priority). The Allure report groups tests by epic → feature → story.
 - Test data goes in `tests/data/`, never inline credentials.
 
@@ -130,6 +131,27 @@ Reports of the latest run on `main` are published to GitHub Pages, even when tes
 | Playwright HTML report (traces) | https://zeketests.github.io/demo-qa-ai/playwright/ |
 
 The links also appear in each run's summary and as notice annotations.
+
+### Manual runs (any branch, any subset)
+
+The **Manual Tests** workflow (`.github/workflows/manual-tests.yml`) runs a chosen subset of tests on any branch.
+Start it from **Actions → Manual Tests → Run workflow** or from the CLI:
+
+```bash
+gh workflow run manual-tests.yml --ref feature/my-branch -f grep=@smoke
+gh workflow run manual-tests.yml --ref main -f grep="@KAN-4" -f repeat_each=5
+gh workflow run manual-tests.yml --ref main -f grep="" -f grep_invert=@slow
+```
+
+| Input | Default | Meaning |
+|---|---|---|
+| `grep` | `@smoke` | Run only tests whose tags or title match this regex (`@smoke`, `@KAN-4`, `@smoke\|@cart`). Empty = all tests |
+| `grep_invert` | (empty) | Skip tests matching this regex |
+| `repeat_each` | `1` | Run each test 1, 3, 5 or 10 times to check for flakiness |
+
+A filter that matches no tests fails the run, so a typo can't pass unnoticed. Manual runs don't publish to GitHub Pages:
+that site always shows the full suite from `main`. Their Allure and Playwright reports are a downloadable artifact,
+linked in the run summary together with the failed tests' traces.
 
 ### Debugging failures with traces
 

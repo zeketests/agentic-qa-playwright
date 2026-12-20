@@ -84,7 +84,8 @@ jobs:
   # Publishes the reports even when tests fail, so failures can be inspected from the link.
   deploy-report:
     needs: test
-    if: ${{ !cancelled() }}
+    # GitHub Pages only accepts deployments from the default branch.
+    if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') }}
     runs-on: ubuntu-latest
     permissions:
       pages: write

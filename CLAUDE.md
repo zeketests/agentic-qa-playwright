@@ -49,6 +49,7 @@ playwright.config.ts         Playwright configuration
 ```bash
 npm test                                  # run the whole suite
 npx playwright test --grep @KAN-4         # run the tests of one Jira item
+npx playwright test --grep @smoke         # run the smoke suite
 npx playwright test --repeat-each=3       # check new tests for flakiness
 npx tsc --noEmit -p .                     # type-check
 npm run allure                            # generate and open the Allure report
@@ -113,6 +114,8 @@ Never update Jira while a test is failing.
 
 ### Spec structure
 - One `test.describe` per Jira item, titled `<KEY> · <summary>` and tagged with the key: `{ tag: ['@KAN-4', '@<area>'] }`.
+- Tag the one to three fast, critical tests of each item with `@smoke` at test level (`test('...', { tag: '@smoke' }, ...)`):
+  the core happy path, not edge cases. `@smoke` runs must stay fast.
 - Wrap each step from the Jira description in `test.step()`.
 - Every acceptance criterion maps to at least one `expect()` assertion.
 - Prefer web-first assertions (`toBeVisible`, `toHaveText`, `toHaveURL`), which retry automatically. Never use fixed waits (`waitForTimeout`).
@@ -169,6 +172,8 @@ test.describe('KAN-4 · Homepage, header and main navigation', { tag: ['@KAN-4',
 
 ## CI and reports
 - On every push to `main` or `master`, GitHub Actions runs the suite and publishes the Allure and Playwright reports to GitHub Pages, including when tests fail.
+- The **Manual Tests** workflow runs any subset on any branch: `gh workflow run manual-tests.yml --ref <branch> -f grep=@smoke`
+  (inputs: `grep`, `grep_invert`, `repeat_each`). Its reports are an artifact and are not published to Pages.
 - Failed tests keep a `trace.zip` and a video (`retain-on-failure`). The run summary links each failed attempt to https://trace.playwright.dev.
 - Reports are public. Never put real personal data or credentials in tests, test data or attachments.
 
