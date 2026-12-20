@@ -14,7 +14,12 @@ Generate a Playwright TypeScript test in tests/specs/ named by task key in lower
 Wrap each step in test.step() matching the steps from the Jira description
 Every acceptance criteria must be an expect() assertion
 Run the test with npx playwright test to make sure it passes
-If it passes — append a note "✅ Automation test created: <filename>" to the Jira task description
+If it passes — commit the work and push the current branch to origin (never commit to main/master directly; if on one, create a branch first)
+Append a note to the Jira task description with the test file and GitHub links (repo URL from `git remote get-url origin`, branch from `git branch --show-current`, commit from `git rev-parse HEAD`):
+  ✅ Automation test created: <filename>
+  Branch: https://github.com/<owner>/<repo>/tree/<branch>
+  Test file: https://github.com/<owner>/<repo>/blob/<branch>/<filename>
+  Commit: https://github.com/<owner>/<repo>/commit/<sha>
 Move the task to "Done"
 
 Test writing rules:

@@ -114,6 +114,18 @@ function emptyDoc(): AdfDoc {
   return { type: 'doc', version: 1, content: [] };
 }
 
+/** Splits a line into ADF text nodes, giving http(s) URLs a link mark so Jira renders them clickable. */
+function textWithLinks(line: string): AdfNode[] {
+  return line
+    .split(/(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/)
+    .filter(Boolean)
+    .map((part) =>
+      /^https?:\/\//.test(part)
+        ? { type: 'text', text: part, marks: [{ type: 'link', attrs: { href: part } }] }
+        : { type: 'text', text: part },
+    );
+}
+
 function paragraphsFromText(text: string): AdfNode[] {
   return text
     .split(/\n{2,}/)
@@ -124,7 +136,7 @@ function paragraphsFromText(text: string): AdfNode[] {
       content: block.split('\n').flatMap((line, i): AdfNode[] => {
         const nodes: AdfNode[] = [];
         if (i > 0) nodes.push({ type: 'hardBreak' });
-        if (line) nodes.push({ type: 'text', text: line });
+        if (line) nodes.push(...textWithLinks(line));
         return nodes;
       }),
     }));
@@ -235,7 +247,8 @@ export async function moveTask(issueKey: string, transitionName: string): Promis
 
 /**
  * Appends `appendText` as new paragraph(s) at the end of the issue's description, keeping existing content.
- * Blank lines in `appendText` start new paragraphs; single newlines become line breaks. Returns true on success.
+ * Blank lines in `appendText` start new paragraphs; single newlines become line breaks; http(s) URLs become links.
+ * Returns true on success.
  */
 export async function updateDescription(issueKey: string, appendText: string): Promise<boolean> {
   const newNodes = paragraphsFromText(appendText);

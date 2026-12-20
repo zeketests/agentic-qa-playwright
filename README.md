@@ -93,7 +93,7 @@ Conventions:
 | `getTodoTasks(projectKey)` | Issues in the project's "To Do" status category (any language, e.g. "Por hacer"); returns summary, description, labels, status |
 | `getTaskDescription(issueKey)` | Issue description converted from ADF to plain text |
 | `moveTask(issueKey, transitionName)` | Applies the transition matching the name (or target status name) |
-| `updateDescription(issueKey, appendText)` | Appends paragraphs to the description without overwriting existing content |
+| `updateDescription(issueKey, appendText)` | Appends paragraphs to the description without overwriting existing content; URLs become clickable links |
 
 All calls use basic auth (`email:token`), log each request and handle errors without throwing.
 
@@ -106,7 +106,8 @@ For each Jira work item:
 3. Inspect the site and pick role-based selectors (`getByRole`, `getByLabel`, `getByText`, ...).
 4. Write `tests/specs/<key>.spec.ts`, with one `test.step()` per step and one `expect()` per acceptance criterion.
 5. Run the test until it passes.
-6. Append `✅ Automation test created: <filename>` to the Jira description and move the item to Done.
+6. Commit and push the branch.
+7. Append `✅ Automation test created: <filename>` to the Jira description, with links to the GitHub branch, test file and commit, then move the item to Done.
 
 Tests never place real orders: they stop at the checkout page.
 
