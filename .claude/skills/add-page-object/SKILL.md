@@ -1,6 +1,6 @@
 ---
 name: add-page-object
-description: Add or extend a Page Object Model class or reusable component for the Sauce Demo storefront, with verified role-based locators, and register it as a Playwright fixture. Use when a test needs a page or UI element that tests/pages doesn't cover yet (e.g. cart page, search page, login form, product variant picker).
+description: Add or extend a Page Object Model class or reusable component for the Sauce Demo storefront, with verified role-based locators, and register it as a Playwright fixture. Use when a test needs a page or UI element that pages/ doesn't cover yet (e.g. cart page, search page, login form, product variant picker).
 argument-hint: <PageName or ComponentName>
 ---
 
@@ -10,12 +10,12 @@ Target: **$ARGUMENTS**
 
 ## 1. Decide what to create
 
-- **Page** (`tests/pages/<Name>Page.ts`): a URL of its own (cart, search, login, register). It extends `BasePage`, so it
+- **Page** (`pages/<Name>Page.ts`): a URL of its own (cart, search, login, register). It extends `BasePage`, so it
   inherits `header`, `sideMenu`, `footer` and `goto(path?)`.
-- **Component** (`tests/pages/components/<Name>.ts`): UI that appears on more than one page, or a self-contained
+- **Component** (`pages/components/<Name>.ts`): UI that appears on more than one page, or a self-contained
   region (product grid, cart line item, variant picker). Pages compose it as a field.
-- **Extend instead of creating** when an existing class already owns that UI: check `tests/pages/` and
-  `tests/pages/components/` first.
+- **Extend instead of creating** when an existing class already owns that UI: check `pages/` and
+  `pages/components/` first.
 
 ## 2. Find the locators
 
@@ -42,8 +42,8 @@ Follow `templates.md` in this folder. Rules:
 
 ## 4. Wire it up
 
-1. Export it from `tests/pages/index.ts`.
-2. For a **page**, add a fixture in `tests/fixtures/index.ts`: extend the `PageFixtures` type and add
+1. Export it from `pages/index.ts`.
+2. For a **page**, add a fixture in `fixtures/index.ts`: extend the `PageFixtures` type and add
    `<name>Page: async ({ page }, use) => { await use(new <Name>Page(page)); }`.
 3. For a **component**, add it as a `readonly` field on every page that shows it.
 

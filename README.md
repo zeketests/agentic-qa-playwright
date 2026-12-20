@@ -15,23 +15,25 @@ from those items, and results are written back to Jira.
 
 ```
 .
-├── .github/workflows/                 # ci.yml, nightly.yml, manual.yml → shared test-suite.yml
+├── pages/                             # Page Object Model (@pages)
+│   ├── BasePage.ts                    #   shared layout (header, side menu, footer) + goto(path?)
+│   ├── HomePage.ts, CatalogPage.ts, ProductPage.ts
+│   └── components/                    #   reusable UI: Header, SideMenu, Footer, ProductGrid
+├── fixtures/index.ts                  # test.extend(): page objects injected as fixtures (@fixtures)
+├── test-data/                         # Static test data: links, products, prices (@test-data/*)
+├── utils/                             # Non-page helpers, e.g. link collection (@utils/*)
+├── tests/                             # Specs only, one per Jira item (kan_4.spec.ts)
+├── playwright.config.ts               # Playwright config (testDir: ./tests, reporters, baseURL)
 ├── allurerc.mjs                       # Allure report config (name, history, grouping)
-├── scripts/trace-links.mjs            # CI: trace viewer links for failed tests in the run summary
 ├── src/jira.ts                        # Jira REST API v3 client
-├── tests/
-│   ├── pages/                         # Page Object Model (@pages)
-│   │   ├── BasePage.ts                #   shared layout (header, side menu, footer) + goto(path?)
-│   │   ├── HomePage.ts, CatalogPage.ts, ProductPage.ts
-│   │   └── components/                #   Header, SideMenu, Footer, ProductGrid
-│   ├── fixtures/index.ts              # test.extend(): page objects injected as fixtures (@fixtures)
-│   ├── data/                          # Static test data: links, products, prices (@data/*)
-│   ├── utils/                         # Non-page helpers, e.g. link collection (@utils/*)
-│   └── specs/                         # Specs, one per Jira item (kan_4.spec.ts)
-├── playwright.config.ts               # Playwright config (baseURL, Chromium project, HTML reporter)
-├── CLAUDE.md                          # Project context and standards for Claude Code
+├── scripts/
+│   ├── jira.ts                        # Jira CLI: npm run jira -- <list|todo|show|move|append|done-note|create>
+│   └── trace-links.mjs                # CI: trace viewer links for failed tests in the run summary
+├── .github/
+│   ├── workflows/                     # ci.yml, nightly.yml, manual.yml → shared test-suite.yml
+│   └── dependabot.yml                 # Weekly dependency update PRs
 ├── .claude/skills/                    # Claude Code skills: automate-jira-item, create-jira-items, add-page-object, debug-test-failure
-├── scripts/jira.ts                    # Jira CLI: npm run jira -- <list|todo|show|move|append|done-note|create>
+├── CLAUDE.md                          # Project context and standards for Claude Code
 └── .env                               # Local credentials (not committed)
 ```
 
@@ -68,7 +70,7 @@ npm run allure       # generate the Allure report from allure-results/ and open 
 
 ## Writing tests
 
-Specs import `test` and `expect` from `@fixtures` (an alias for `tests/fixtures`), not from `@playwright/test`, and receive page objects as fixtures:
+Specs import `test` and `expect` from `@fixtures` (an alias for `fixtures`), not from `@playwright/test`, and receive page objects as fixtures:
 
 ```ts
 import { expect, test } from '@fixtures';
@@ -86,13 +88,13 @@ Conventions:
 - Specs hold assertions; page objects expose locators and user actions, not assertions. Specs never build locators themselves.
 - UI that appears on several pages is a component (`Header`, `ProductGrid`, ...), composed into pages rather than duplicated.
 - Page objects are stateless: pass parameters to actions (`productPage.open('grey-jacket')`) instead of storing them.
-- Helpers that are not user actions go in `tests/utils/`.
-- Import with the path aliases `@pages`, `@fixtures`, `@data/*`, `@utils/*` (defined in `tsconfig.json`).
+- Helpers that are not user actions go in `utils/`.
+- Import with the path aliases `@pages`, `@fixtures`, `@test-data/*`, `@utils/*` (defined in `tsconfig.json`).
 - One `test.step()` per step from the Jira item; every acceptance criterion maps to an `expect()`.
 - Tag tests with the Jira key (`{ tag: '@KAN-4' }`) and run one item with `npx playwright test --grep @KAN-4`.
 - Tag the few fast, critical checks of each area with `@smoke` at test level: `test('...', { tag: '@smoke' }, async (...) => {})`. Run them with `npx playwright test --grep @smoke`.
 - Set Allure labels in a `beforeEach` with `allure-js-commons`: `epic` (Sauce Demo storefront), `feature` (area, e.g. Navigation, Cart), `story` (`<KEY> · <summary>`) and `severity` (from the Jira priority). The Allure report groups tests by epic → feature → story.
-- Test data goes in `tests/data/`, never inline credentials.
+- Test data goes in `test-data/`, never inline credentials.
 
 ## Jira client (`src/jira.ts`)
 

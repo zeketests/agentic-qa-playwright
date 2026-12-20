@@ -1,7 +1,7 @@
-// Template for tests/specs/<key>.spec.ts. Replace every <...> placeholder.
+// Template for tests/<key>.spec.ts. Replace every <...> placeholder.
 import * as allure from 'allure-js-commons';
 import { expect, test } from '@fixtures';
-// import { <DATA> } from '@data/<file>';
+// import { <DATA> } from '@test-data/<file>';
 
 /**
  * <KEY> · <summary>

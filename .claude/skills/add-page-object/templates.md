@@ -3,7 +3,7 @@
 ## Page
 
 ```ts
-// tests/pages/CartPage.ts
+// pages/CartPage.ts
 import type { Locator, Page } from '@playwright/test';
 import { BasePage } from './BasePage';
 
@@ -39,7 +39,7 @@ The locators above are illustrative. Verify each one with the Playwright MCP bef
 ## Component
 
 ```ts
-// tests/pages/components/VariantPicker.ts
+// pages/components/VariantPicker.ts
 import type { Locator, Page } from '@playwright/test';
 
 /** Size / color selectors on a product page. */
@@ -63,7 +63,7 @@ export class VariantPicker {
 ## Fixture registration
 
 ```ts
-// tests/fixtures/index.ts
+// fixtures/index.ts
 type PageFixtures = {
   // ...existing fixtures
   cartPage: CartPage;

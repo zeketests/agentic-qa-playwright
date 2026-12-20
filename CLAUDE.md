@@ -26,21 +26,20 @@ The Jira site uses Spanish status names: "Por hacer" (To Do), "En curso" (In Pro
 ## Project structure
 
 ```
+pages/                       Page Object Model (@pages)
+  BasePage.ts                Shared layout (header, side menu, footer) and goto(path?)
+  HomePage.ts, CatalogPage.ts, ProductPage.ts, ...
+  components/                Reusable UI: Header, SideMenu, Footer, ProductGrid
+fixtures/index.ts            test.extend(): page objects injected as fixtures (@fixtures)
+test-data/                   Static test data (@test-data/*)
+utils/                       Non-page helpers (@utils/*)
+tests/                       Specs only, one per Jira item: <key>.spec.ts
 src/jira.ts                  Jira REST API v3 client
-tests/
-  pages/                     Page Object Model (@pages)
-    BasePage.ts              Shared layout (header, side menu, footer) and goto(path?)
-    HomePage.ts, CatalogPage.ts, ProductPage.ts, ...
-    components/              Reusable UI: Header, SideMenu, Footer, ProductGrid
-  fixtures/index.ts          test.extend(): page objects injected as fixtures (@fixtures)
-  data/                      Static test data (@data/*)
-  utils/                     Non-page helpers (@utils/*)
-  specs/                     One spec per Jira item: <key>.spec.ts
 scripts/jira.ts              Jira CLI (npm run jira -- <command>)
 scripts/trace-links.mjs      CI: trace viewer links for failed tests
 .claude/skills/              Project skills (procedures, templates)
 allurerc.mjs                 Allure report configuration
-playwright.config.ts         Playwright configuration
+playwright.config.ts         Playwright configuration (testDir: ./tests)
 .github/workflows/           CI, nightly and manual runs (shared test-suite.yml)
 ```
 
@@ -66,7 +65,7 @@ npm run jira -- todo                          # items in the "To Do" category
 npm run jira -- show KAN-5                    # description as plain text
 npm run jira -- move KAN-5 "In Progress"      # transition by status name (In Progress | Done)
 npm run jira -- append KAN-5 "text"           # append to the description (never overwrites)
-npm run jira -- done-note KAN-5 tests/specs/kan_5.spec.ts ["extra note"]
+npm run jira -- done-note KAN-5 tests/kan_5.spec.ts ["extra note"]
                                               # ✅ note with branch, test file and commit links; needs a pushed branch
 npm run jira -- create items.json             # create items from a JSON array (see the create-jira-items skill)
 ```
@@ -86,7 +85,7 @@ Procedures live in project skills (`.claude/skills/`). Use them instead of impro
 
 1. **Pick up:** read the item, move it to In Progress, branch `feature/<key>-<short-description>` from `main`.
 2. **Explore:** verify every selector and behavior on the live site with the Playwright MCP.
-3. **Implement:** page objects in `tests/pages/`, spec in `tests/specs/<key>.spec.ts` (KAN-4 → `kan_4.spec.ts`).
+3. **Implement:** page objects in `pages/`, spec in `tests/<key>.spec.ts` (KAN-4 → `kan_4.spec.ts`).
 4. **Verify:** spec passes, also with `--repeat-each=3`. `tsc` and the full suite pass.
 5. **Deliver:** commit, push, add the Jira `done-note`, move the item to Done.
 
@@ -101,12 +100,12 @@ Never update Jira while a test is failing.
 - UI that appears on several pages is a component (`Header`, `SideMenu`, `Footer`, `ProductGrid`), composed into pages rather than duplicated.
 - Page objects are stateless: pass parameters to actions (`productPage.open('grey-jacket')`) instead of storing them.
 - Define locators as `readonly` fields in the constructor, scoped to their region (`header.root.getByRole(...)`).
-- Put helpers that are not user actions in `tests/utils/`.
+- Put helpers that are not user actions in `utils/`.
 
 ### Fixtures and imports
 - Import `test` and `expect` from `@fixtures`, never from `@playwright/test`.
 - Get page objects from fixtures (`async ({ homePage }) => ...`). Do not instantiate them in specs.
-- Use the path aliases `@pages`, `@fixtures`, `@data/*` and `@utils/*`.
+- Use the path aliases `@pages`, `@fixtures`, `@test-data/*` and `@utils/*`.
 
 ### Selectors
 - Use role-based and user-facing locators: `getByRole`, `getByLabel`, `getByPlaceholder`, `getByText`.
@@ -123,7 +122,7 @@ Never update Jira while a test is failing.
 - Keep tests independent: each test sets up its own state and can run alone and in parallel.
 
 ### Test data
-- Put static data such as products, prices and links in `tests/data/`.
+- Put static data such as products, prices and links in `test-data/`.
 - Never hard-code credentials in tests. Read secrets from environment variables.
 
 ### Reporting (Allure)
@@ -141,7 +140,7 @@ In a `beforeEach`, set labels with `allure-js-commons`:
 ```ts
 import * as allure from 'allure-js-commons';
 import { expect, test } from '@fixtures';
-import { FEATURED_PRODUCTS } from '@data/storefront';
+import { FEATURED_PRODUCTS } from '@test-data/storefront';
 
 test.describe('KAN-4 · Homepage, header and main navigation', { tag: ['@KAN-4', '@navigation'] }, () => {
   test.beforeEach(async () => {

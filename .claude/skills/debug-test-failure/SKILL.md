@@ -37,7 +37,7 @@ folder. Don't open `npx playwright show-trace`: it starts a GUI. Point the user 
 | Passes alone, fails in suite or in parallel | Shared state or test order dependency | Make the test set up its own state |
 | Fails intermittently, timing | Missing auto-waiting, fixed waits, redirect not awaited | Web-first assertions, `toHaveURL` / `waitForURL` with a timeout |
 | HTTP 429 in logs or a "Too Many Requests" page | Store rate limiting | Reduce request bursts. Don't hide it with retries |
-| Text or price assertion mismatch, page clearly changed | Store content changed | Confirm on the live site, update `tests/data/` |
+| Text or price assertion mismatch, page clearly changed | Store content changed | Confirm on the live site, update `test-data/` |
 | App behaves against the acceptance criteria | **Real bug** | Don't change the test. Report it (step 4) |
 
 Reproduce on the live site with the Playwright MCP before deciding. "Real bug" vs "outdated test" is a judgement call:
@@ -45,7 +45,7 @@ when unsure, ask the user.
 
 ## 3. Fix and verify
 
-1. Fix the root cause in the right layer: locators in page objects, data in `tests/data/`, flow in the spec.
+1. Fix the root cause in the right layer: locators in page objects, data in `test-data/`, flow in the spec.
 2. Never weaken an assertion, add `waitForTimeout`, raise timeouts blindly, or add `test.skip` / `test.fixme` without
    the user's agreement.
 3. Verify:
