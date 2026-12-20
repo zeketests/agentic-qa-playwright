@@ -16,7 +16,11 @@ export class Footer {
     return this.menu.getByRole('link', { name, exact: true });
   }
 
+  /**
+   * Copyright line for `year`, also accepting the year before and after: the store renders the year in its own
+   * time zone (and may cache pages), so around New Year it can differ from the runner's clock.
+   */
   copyright(year = new Date().getFullYear()): Locator {
-    return this.root.getByText(`Copyright © ${year} Sauce Demo`);
+    return this.root.getByText(new RegExp(`Copyright © (${year - 1}|${year}|${year + 1}) Sauce Demo`));
   }
 }

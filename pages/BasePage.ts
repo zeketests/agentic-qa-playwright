@@ -9,8 +9,8 @@ export abstract class BasePage {
   readonly sideMenu: SideMenu;
   readonly footer: Footer;
 
-  /** Default path relative to baseURL, e.g. '/' or '/collections/all'. */
-  protected abstract readonly path: string;
+  /** Default path relative to baseURL, e.g. '/' or '/collections/all'. Undefined for pages that need one (a product). */
+  protected readonly path?: string;
 
   constructor(readonly page: Page) {
     this.header = new Header(page);
@@ -19,7 +19,8 @@ export abstract class BasePage {
   }
 
   /** Opens the page's default path, or `path` when given (e.g. a specific product). */
-  async goto(path: string = this.path): Promise<void> {
+  async goto(path: string | undefined = this.path): Promise<void> {
+    if (path === undefined) throw new Error(`${this.constructor.name} has no default path: pass one to goto().`);
     await this.page.goto(path);
   }
 }

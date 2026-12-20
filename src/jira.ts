@@ -156,7 +156,7 @@ export interface JiraIssue {
 }
 
 /**
- * Returns all issues in `projectKey` whose status is "To Do".
+ * Returns all issues in `projectKey` whose status is "To Do". Throws on error.
  * Uses the /search/jql endpoint (the legacy /search endpoint is deprecated) and follows pagination.
  */
 export async function getTodoTasks(projectKey: string): Promise<JiraIssue[]> {
@@ -183,8 +183,7 @@ export async function getTodoTasks(projectKey: string): Promise<JiraIssue[]> {
     console.log(`[jira] Found ${issues.length} "To Do" issue(s) in ${projectKey}`);
     return issues;
   } catch (error) {
-    console.error(`[jira] getTodoTasks(${projectKey}) failed: ${describeError(error)}`);
-    return [];
+    throw new Error(`[jira] getTodoTasks(${projectKey}) failed: ${describeError(error)}`);
   }
 }
 
@@ -197,15 +196,14 @@ async function fetchDescription(issueKey: string): Promise<AdfDoc | null> {
 }
 
 /**
- * Returns the issue's description as clean plain text (empty string if none or on error).
+ * Returns the issue's description as clean plain text (empty string if none). Throws on error.
  */
 export async function getTaskDescription(issueKey: string): Promise<string> {
   try {
     const description = await fetchDescription(issueKey);
     return cleanText(adfToText(description));
   } catch (error) {
-    console.error(`[jira] getTaskDescription(${issueKey}) failed: ${describeError(error)}`);
-    return '';
+    throw new Error(`[jira] getTaskDescription(${issueKey}) failed: ${describeError(error)}`);
   }
 }
 
@@ -341,7 +339,7 @@ export interface IssueSummary {
 }
 
 /**
- * Lists all issues in the project (any status), oldest first. Returns [] on error.
+ * Lists all issues in the project (any status), oldest first. Throws on error.
  */
 export async function listIssues(projectKey: string): Promise<IssueSummary[]> {
   const result: IssueSummary[] = [];
@@ -371,7 +369,6 @@ export async function listIssues(projectKey: string): Promise<IssueSummary[]> {
     } while (nextPageToken);
     return result;
   } catch (error) {
-    console.error(`[jira] listIssues(${projectKey}) failed: ${describeError(error)}`);
-    return [];
+    throw new Error(`[jira] listIssues(${projectKey}) failed: ${describeError(error)}`);
   }
 }
