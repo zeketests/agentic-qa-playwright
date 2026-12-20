@@ -10,7 +10,7 @@ Fetch the task from Jira using src/jira.ts
 Read the description — understand test steps and acceptance criteria
 Move the task to "In Progress" in Jira
 Use Playwright MCP to inspect https://sauce-demo.myshopify.com/ and find real selectors
-Generate a Playwright TypeScript test in tests/generated/ named by task key in lowercase (e.g. task ABC-1 → abc_1.spec.ts)
+Generate a Playwright TypeScript test in tests/specs/ named by task key in lowercase (e.g. task ABC-1 → abc_1.spec.ts)
 Wrap each step in test.step() matching the steps from the Jira description
 Every acceptance criteria must be an expect() assertion
 Run the test with npx playwright test to make sure it passes
@@ -18,6 +18,12 @@ If it passes — append a note "✅ Automation test created: <filename>" to the 
 Move the task to "Done"
 
 Test writing rules:
+
+Use the Page Object Model: locators and user actions live in tests/pages/ (shared layout in tests/pages/components/), never in specs
+Import test and expect from tests/fixtures, not from @playwright/test; add new page objects as fixtures there
+Specs contain assertions; page objects do not assert
+Put static test data in tests/data/
+Tag each describe block with the Jira key, e.g. { tag: '@KAN-4' }
 
 Always use role-based selectors: getByRole, getByPlaceholder, getByText, getByLabel
 Never use XPath

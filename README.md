@@ -16,7 +16,14 @@ from those items, and results are written back to Jira.
 .
 ├── .github/workflows/playwright.yml   # CI: runs tests on push to main/master
 ├── src/jira.ts                        # Jira REST API v3 client
-├── tests/generated/                   # Generated Playwright specs (<issue-key>.spec.ts, e.g. kan_4.spec.ts)
+├── tests/
+│   ├── pages/                         # Page Object Model
+│   │   ├── BasePage.ts                #   shared layout (header, side menu, footer) + goto()
+│   │   ├── HomePage.ts, CatalogPage.ts, ProductPage.ts
+│   │   └── components/                #   Header, SideMenu, Footer
+│   ├── fixtures/index.ts              # test.extend(): page objects injected as fixtures
+│   ├── data/                          # Static test data (links, products, prices)
+│   └── specs/                         # Specs, one per Jira item (kan_4.spec.ts)
 ├── playwright.config.ts               # Playwright config (baseURL, Chromium project, HTML reporter)
 ├── CLAUDE.md                          # Workflow instructions for the AI agent
 └── .env                               # Local credentials (not committed)
@@ -50,6 +57,28 @@ npx playwright test --headed
 npm run report       # open the last HTML report
 ```
 
+## Writing tests
+
+Specs import `test` and `expect` from `tests/fixtures`, not from `@playwright/test`, and receive page objects as fixtures:
+
+```ts
+import { expect, test } from '../fixtures';
+
+test('logo returns home', async ({ catalogPage, page }) => {
+  await catalogPage.goto();
+  await catalogPage.header.goHome();
+  await expect(page).toHaveURL(/\/$/);
+});
+```
+
+Conventions:
+
+- Locators live in page objects/components only, using role-based selectors (`getByRole`, `getByLabel`, `getByText`). No XPath, no CSS where a role works.
+- Specs hold assertions; page objects expose locators and user actions, not assertions.
+- One `test.step()` per step from the Jira item; every acceptance criterion maps to an `expect()`.
+- Tag tests with the Jira key (`{ tag: '@KAN-4' }`) and run one item with `npx playwright test --grep @KAN-4`.
+- Test data goes in `tests/data/`, never inline credentials.
+
 ## Jira client (`src/jira.ts`)
 
 | Function | Description |
@@ -68,7 +97,7 @@ For each Jira work item:
 1. Fetch the item and read its acceptance criteria.
 2. Move it to In Progress.
 3. Inspect the site and pick role-based selectors (`getByRole`, `getByLabel`, `getByText`, ...).
-4. Write `tests/generated/<key>.spec.ts`, with one `test.step()` per step and one `expect()` per acceptance criterion.
+4. Write `tests/specs/<key>.spec.ts`, with one `test.step()` per step and one `expect()` per acceptance criterion.
 5. Run the test until it passes.
 6. Append `✅ Automation test created: <filename>` to the Jira description and move the item to Done.
 
