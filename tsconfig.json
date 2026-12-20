@@ -7,7 +7,28 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
-    "types": ["node", "@playwright/test"]
+    "types": [
+      "node",
+      "@playwright/test"
+    ],
+    "paths": {
+      "@pages": [
+        "./tests/pages/index.ts"
+      ],
+      "@fixtures": [
+        "./tests/fixtures/index.ts"
+      ],
+      "@data/*": [
+        "./tests/data/*"
+      ],
+      "@utils/*": [
+        "./tests/utils/*"
+      ]
+    }
   },
-  "include": ["playwright.config.ts", "tests/**/*.ts", "src/**/*.ts"]
+  "include": [
+    "playwright.config.ts",
+    "tests/**/*.ts",
+    "src/**/*.ts"
+  ]
 }
