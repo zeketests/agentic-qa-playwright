@@ -1,0 +1,81 @@
+# demo-qa-ai
+
+AI-assisted QA automation for the [Sauce Demo Shopify store](https://sauce-demo.myshopify.com/).
+Jira work items describe the store's features and acceptance criteria. Playwright tests are generated
+from those items, and results are written back to Jira.
+
+## Stack
+
+- [Playwright](https://playwright.dev/) + TypeScript for end-to-end tests
+- Jira Cloud REST API v3 (via `axios`) for reading and updating work items
+- GitHub Actions for CI
+
+## Project structure
+
+```
+.
+├── .github/workflows/playwright.yml   # CI: runs tests on push to main/master
+├── src/jira.ts                        # Jira REST API v3 client
+├── tests/generated/                   # Generated Playwright specs (<issue-key>.spec.ts, e.g. kan_4.spec.ts)
+├── playwright.config.ts               # Playwright config (baseURL, Chromium project, HTML reporter)
+├── CLAUDE.md                          # Workflow instructions for the AI agent
+└── .env                               # Local credentials (not committed)
+```
+
+## Setup
+
+Requires Node.js 18+.
+
+```bash
+npm install
+npx playwright install chromium
+```
+
+Create a `.env` file in the project root:
+
+```dotenv
+JIRA_BASE_URL=https://your-domain.atlassian.net
+JIRA_EMAIL=you@example.com
+JIRA_API_TOKEN=your-api-token        # https://id.atlassian.com/manage-profile/security/api-tokens
+JIRA_PROJECT_KEY=KAN
+```
+
+`.env` is git-ignored. Never commit credentials.
+
+## Running tests
+
+```bash
+npm test             # run all tests headless
+npx playwright test --headed
+npm run report       # open the last HTML report
+```
+
+## Jira client (`src/jira.ts`)
+
+| Function | Description |
+|---|---|
+| `getTodoTasks(projectKey)` | Issues in the project's "To Do" status category (any language, e.g. "Por hacer"); returns summary, description, labels, status |
+| `getTaskDescription(issueKey)` | Issue description converted from ADF to plain text |
+| `moveTask(issueKey, transitionName)` | Applies the transition matching the name (or target status name) |
+| `updateDescription(issueKey, appendText)` | Appends paragraphs to the description without overwriting existing content |
+
+All calls use basic auth (`email:token`), log each request and handle errors without throwing.
+
+## QA workflow
+
+For each Jira work item:
+
+1. Fetch the item and read its acceptance criteria.
+2. Move it to In Progress.
+3. Inspect the site and pick role-based selectors (`getByRole`, `getByLabel`, `getByText`, ...).
+4. Write `tests/generated/<key>.spec.ts`, with one `test.step()` per step and one `expect()` per acceptance criterion.
+5. Run the test until it passes.
+6. Append `✅ Automation test created: <filename>` to the Jira description and move the item to Done.
+
+Tests never place real orders: they stop at the checkout page.
+
+## CI
+
+`.github/workflows/playwright.yml` runs the Playwright suite on every push to `main` or `master`
+(it can also be started manually from the Actions tab). The HTML report is uploaded as the
+`playwright-report` artifact. Tests don't need Jira credentials, so no repository secrets are required.
