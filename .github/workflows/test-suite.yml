@@ -50,6 +50,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Static checks first: fast, and a type or lint error fails the run before any browser starts.
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run typecheck
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 

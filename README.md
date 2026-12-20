@@ -147,7 +147,7 @@ the **Sauce Demo API** epic.
 | `moveTask(issueKey, transitionName)` | Applies the transition matching the name (or target status name) |
 | `updateDescription(issueKey, appendText)` | Appends paragraphs to the description without overwriting existing content; URLs become clickable links |
 
-All calls use basic auth (`email:token`), log each request and handle errors without throwing.
+All calls use basic auth (`email:token`), and log each request. Read calls (`getTodoTasks`, `getTaskDescription`, `listIssues`) throw on error, so the CLI exits non-zero instead of printing an empty result; write calls (`moveTask`, `updateDescription`, `createIssue`) return `false`.
 
 ## QA workflow (Claude Code)
 

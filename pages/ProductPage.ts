@@ -1,8 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { BasePage } from './BasePage';
 
+/** Product detail page. It has no default path: open a product with `open(handle)`. */
 export class ProductPage extends BasePage {
-  protected readonly path = '/collections/all/products';
   readonly price: Locator;
   readonly variantSelect: Locator;
   readonly addToCartButton: Locator;

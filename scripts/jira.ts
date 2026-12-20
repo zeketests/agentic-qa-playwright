@@ -107,4 +107,7 @@ async function main(): Promise<boolean> {
   }
 }
 
-main().then((ok) => process.exit(ok ? 0 : 1));
+main().then(
+  (ok) => process.exit(ok ? 0 : 1),
+  (error: unknown) => fail(error instanceof Error ? error.message : String(error)),
+);
