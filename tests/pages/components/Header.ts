@@ -12,6 +12,7 @@ export class Header {
   readonly myCartLink: Locator;
   readonly checkOutLink: Locator;
   readonly miniCart: Locator;
+  readonly miniCartEmptyMessage: Locator;
 
   constructor(page: Page) {
     this.root = page.getByRole('banner');
@@ -23,7 +24,9 @@ export class Header {
     this.signUpLink = this.root.getByRole('link', { name: 'Sign up', exact: true });
     this.myCartLink = this.root.getByRole('link', { name: /^My Cart \(\d+\)$/ });
     this.checkOutLink = this.root.getByRole('link', { name: 'Check Out', exact: true });
-    this.miniCart = page.getByText('Your cart is empty.');
+    // The mini-cart drawer has no role or accessible name in the theme, so its stable id is the only reliable hook.
+    this.miniCart = page.locator('#drawer');
+    this.miniCartEmptyMessage = this.miniCart.getByText('Your cart is empty.');
   }
 
   /** Header utility link by its visible name. */

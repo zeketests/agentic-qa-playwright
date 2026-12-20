@@ -17,12 +17,13 @@ from those items, and results are written back to Jira.
 ├── .github/workflows/playwright.yml   # CI: runs tests on push to main/master
 ├── src/jira.ts                        # Jira REST API v3 client
 ├── tests/
-│   ├── pages/                         # Page Object Model
-│   │   ├── BasePage.ts                #   shared layout (header, side menu, footer) + goto()
+│   ├── pages/                         # Page Object Model (@pages)
+│   │   ├── BasePage.ts                #   shared layout (header, side menu, footer) + goto(path?)
 │   │   ├── HomePage.ts, CatalogPage.ts, ProductPage.ts
-│   │   └── components/                #   Header, SideMenu, Footer
-│   ├── fixtures/index.ts              # test.extend(): page objects injected as fixtures
-│   ├── data/                          # Static test data (links, products, prices)
+│   │   └── components/                #   Header, SideMenu, Footer, ProductGrid
+│   ├── fixtures/index.ts              # test.extend(): page objects injected as fixtures (@fixtures)
+│   ├── data/                          # Static test data: links, products, prices (@data/*)
+│   ├── utils/                         # Non-page helpers, e.g. link collection (@utils/*)
 │   └── specs/                         # Specs, one per Jira item (kan_4.spec.ts)
 ├── playwright.config.ts               # Playwright config (baseURL, Chromium project, HTML reporter)
 ├── CLAUDE.md                          # Workflow instructions for the AI agent
@@ -53,16 +54,18 @@ JIRA_PROJECT_KEY=KAN
 
 ```bash
 npm test             # run all tests headless
+npx playwright test --grep @KAN-4                      # one Jira item
+BASE_URL=https://other-env.example.com npm test        # another environment
 npx playwright test --headed
 npm run report       # open the last HTML report
 ```
 
 ## Writing tests
 
-Specs import `test` and `expect` from `tests/fixtures`, not from `@playwright/test`, and receive page objects as fixtures:
+Specs import `test` and `expect` from `@fixtures` (an alias for `tests/fixtures`), not from `@playwright/test`, and receive page objects as fixtures:
 
 ```ts
-import { expect, test } from '../fixtures';
+import { expect, test } from '@fixtures';
 
 test('logo returns home', async ({ catalogPage, page }) => {
   await catalogPage.goto();
@@ -73,8 +76,12 @@ test('logo returns home', async ({ catalogPage, page }) => {
 
 Conventions:
 
-- Locators live in page objects/components only, using role-based selectors (`getByRole`, `getByLabel`, `getByText`). No XPath, no CSS where a role works.
-- Specs hold assertions; page objects expose locators and user actions, not assertions.
+- Locators live in page objects/components only, using role-based selectors (`getByRole`, `getByLabel`, `getByText`). No XPath. Fall back to a stable id only when an element has no role, label or text (e.g. the mini-cart drawer `#drawer`), with a comment saying why.
+- Specs hold assertions; page objects expose locators and user actions, not assertions. Specs never build locators themselves.
+- UI that appears on several pages is a component (`Header`, `ProductGrid`, ...), composed into pages rather than duplicated.
+- Page objects are stateless: pass parameters to actions (`productPage.open('grey-jacket')`) instead of storing them.
+- Helpers that are not user actions go in `tests/utils/`.
+- Import with the path aliases `@pages`, `@fixtures`, `@data/*`, `@utils/*` (defined in `tsconfig.json`).
 - One `test.step()` per step from the Jira item; every acceptance criterion maps to an `expect()`.
 - Tag tests with the Jira key (`{ tag: '@KAN-4' }`) and run one item with `npx playwright test --grep @KAN-4`.
 - Test data goes in `tests/data/`, never inline credentials.
@@ -106,5 +113,5 @@ Tests never place real orders: they stop at the checkout page.
 ## CI
 
 `.github/workflows/playwright.yml` runs the Playwright suite on every push to `main` or `master`
-(it can also be started manually from the Actions tab). The HTML report is uploaded as the
-`playwright-report` artifact. Tests don't need Jira credentials, so no repository secrets are required.
+(it can also be started manually from the Actions tab). Failures are annotated in the run via the `github` reporter,
+and the HTML report is uploaded as the `playwright-report` artifact. Tests don't need Jira credentials, so no repository secrets are required.

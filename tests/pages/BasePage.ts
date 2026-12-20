@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { SideMenu } from './components/SideMenu';
@@ -9,7 +9,7 @@ export abstract class BasePage {
   readonly sideMenu: SideMenu;
   readonly footer: Footer;
 
-  /** Path relative to baseURL, e.g. '/' or '/collections/all'. */
+  /** Default path relative to baseURL, e.g. '/' or '/collections/all'. */
   protected abstract readonly path: string;
 
   constructor(readonly page: Page) {
@@ -18,22 +18,8 @@ export abstract class BasePage {
     this.footer = new Footer(page);
   }
 
-  async goto(): Promise<void> {
-    await this.page.goto(this.path);
-  }
-
-  /** Every internal link in the header, side menu and footer (anchors and external links excluded). */
-  async layoutInternalLinks(): Promise<string[]> {
-    const scopes: Locator[] = [this.header.root, this.sideMenu.root, this.footer.root];
-    const hrefs = new Set<string>();
-    for (const scope of scopes) {
-      for (const href of await scope.getByRole('link').evaluateAll((links) =>
-        links.map((a) => (a as HTMLAnchorElement).href),
-      )) {
-        const url = new URL(href);
-        if (url.origin === new URL(this.page.url()).origin && !url.hash) hrefs.add(url.pathname);
-      }
-    }
-    return [...hrefs];
+  /** Opens the page's default path, or `path` when given (e.g. a specific product). */
+  async goto(path: string = this.path): Promise<void> {
+    await this.page.goto(path);
   }
 }

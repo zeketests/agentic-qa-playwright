@@ -1,5 +1,5 @@
 import { test as base, expect } from '@playwright/test';
-import { CatalogPage, HomePage, ProductPage } from '../pages';
+import { CatalogPage, HomePage, ProductPage } from '@pages';
 
 type PageFixtures = {
   homePage: HomePage;
@@ -9,7 +9,7 @@ type PageFixtures = {
 
 /**
  * Project-wide `test` with page objects injected as fixtures.
- * Specs import { test, expect } from here instead of '@playwright/test'.
+ * Specs import { test, expect } from '@fixtures' instead of '@playwright/test'.
  */
 export const test = base.extend<PageFixtures>({
   homePage: async ({ page }, use) => {

@@ -20,12 +20,15 @@ Move the task to "Done"
 Test writing rules:
 
 Use the Page Object Model: locators and user actions live in tests/pages/ (shared layout in tests/pages/components/), never in specs
-Import test and expect from tests/fixtures, not from @playwright/test; add new page objects as fixtures there
+Import test and expect from @fixtures, not from @playwright/test; add new page objects as fixtures there
+Reuse components for UI shared across pages (Header, SideMenu, Footer, ProductGrid); keep page objects stateless
+Specs never build locators; expose any locator a spec needs from the page object
+Non-page helpers go in tests/utils/; use the path aliases @pages, @fixtures, @data/*, @utils/*
 Specs contain assertions; page objects do not assert
 Put static test data in tests/data/
 Tag each describe block with the Jira key, e.g. { tag: '@KAN-4' }
 
-Always use role-based selectors: getByRole, getByPlaceholder, getByText, getByLabel
+Always use role-based selectors: getByRole, getByPlaceholder, getByText, getByLabel. Only when an element has no role, label or text, fall back to a stable id, with a comment explaining why
 Never use XPath
 Never hardcode credentials in test files
 Always verify selectors with Playwright MCP before writing the test
