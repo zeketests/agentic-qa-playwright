@@ -1,6 +1,6 @@
 ---
 name: automate-jira-item
-description: Automate a Jira work item end to end. Pick it up, write a Playwright test with page objects for its acceptance criteria, verify it, push a branch, and report back to Jira with GitHub links. Use when the user asks to pick up, automate, or create a test for a Jira item (e.g. "pick up KAN-5", "automate KAN-7").
+description: Automate a Jira work item end to end. Pick it up, write a Playwright test with page objects for its acceptance criteria, verify it, open a pull request, wait for its CI check, and report back to Jira with GitHub links, leaving the item In Review. Use when the user asks to pick up, automate, or create a test for a Jira item (e.g. "pick up KAN-5", "automate KAN-7").
 argument-hint: <JIRA-KEY>
 ---
 
@@ -8,8 +8,11 @@ argument-hint: <JIRA-KEY>
 
 Item: **$ARGUMENTS**. If no key was given, run `npm run jira -- todo`, show the list and ask which item to automate.
 
-Follow the conventions in `CLAUDE.md` (Test standards, Guardrails) throughout. Work through the phases in order, and
-don't move to Jira "Done" unless every check in phase 4 passed.
+Follow the conventions in `CLAUDE.md` (Test standards, Guardrails, When to stop and ask) throughout. Work through the
+phases in order. Don't add the `done-note` or move the item to **In Review** unless every check in phase 4 passed and the
+pull request's CI check passed. Never move the item to **Done**: that happens only after the user merges the pull request.
+
+If the item's description has a `⛔ Blocked` note, read it first and continue only once the decision is recorded in Jira.
 
 ## Phase 1: Pick up
 
@@ -18,14 +21,14 @@ don't move to Jira "Done" unless every check in phase 4 passed.
    npm run jira -- show <KEY>
    ```
    Extract the user story, every acceptance criterion (AC), test data, out-of-scope notes, and the priority
-   (`npm run jira -- list` shows it).
+   (`npm run jira -- list` shows it). If an AC is ambiguous, untestable or contradicts another, stop and ask.
 2. Move it to In Progress:
    ```bash
    npm run jira -- move <KEY> "In Progress"
    ```
 3. Create the branch from an up-to-date `main`:
    ```bash
-   git checkout main && git pull && git checkout -b feature/<key-lowercase>-<short-description>
+   git fetch origin && git switch -c feature/<key-lowercase>-<short-description> origin/main
    ```
    If there are uncommitted changes, stop and ask the user what to do with them.
 
@@ -33,10 +36,15 @@ don't move to Jira "Done" unless every check in phase 4 passed.
 
 4. Open each page involved with the Playwright MCP (`browser_navigate`, `browser_snapshot`). For every element the ACs
    mention, record its role and accessible name from the snapshot. Interact (click, fill) to observe the real behavior.
-5. Compare the behavior with each AC. When they differ, test the **real** behavior and note the difference for the Jira
-   note in phase 5. Don't change assertions to match a bug: if it looks like a real defect, ask the user whether to
-   report it instead.
-6. Keep exploration modest: the store answers bursts of requests with HTTP 429.
+5. Compare the behavior with each AC. When they differ, decide which one is wrong:
+   - **The AC is outdated or imprecise:** test the real behavior and note the difference for the Jira note and the
+     pull request in phase 5.
+   - **The site looks broken:** don't assert the broken behavior. Write the test for the expected behavior, mark it
+     `test.fail()` with an `issue` annotation naming the bug key, and create a Bug item in Jira that references this
+     item (`npm run jira -- create`, see the `create-jira-items` skill).
+   - **You can't tell:** stop and ask.
+6. Keep exploration modest: the store answers bursts of requests with HTTP 429. If it shows a CAPTCHA or bot
+   challenge, stop and ask: never try to bypass it.
 
 ## Phase 3: Implement
 
@@ -63,7 +71,8 @@ don't move to Jira "Done" unless every check in phase 4 passed.
 
 11. Run all of these. All must pass:
     ```bash
-    npx tsc --noEmit -p .
+    npm run typecheck
+    npm run lint
     npx playwright test --grep @<KEY>
     npx playwright test --grep @<KEY> --repeat-each=3
     npm test
@@ -71,31 +80,53 @@ don't move to Jira "Done" unless every check in phase 4 passed.
     `npm test` checks that the change didn't break other specs. It runs both projects locally. CI runs only `ui`, so
     API specs are verified **only** by this local run: never skip it for API changes.
 12. On failure, find the root cause from the error, `test-results/**/error-context.md` and the trace (see the
-    `debug-test-failure` skill), then fix the selector, wait or page object. Never weaken an assertion to get green.
+    `debug-test-failure` skill), then fix the selector, wait or page object. Never weaken an assertion, skip a test,
+    raise a timeout or add retries to get green. If a test still fails after three fix attempts, stop and ask.
 13. Check the spec against the AC list: every AC is covered by an assertion or documented as a deviation.
 
 ## Phase 5: Deliver
 
-14. Commit (normal, descriptive message) and push:
+14. Commit with a `<KEY>: <what changed>` message and push:
     ```bash
-    git add -A && git commit -m "Add <KEY> tests: <summary>" && git push -u origin HEAD
+    git add -A && git commit -m "<KEY>: <what changed>" && git push -u origin HEAD
     ```
-15. Add the Jira note. The command builds branch, test file and commit links from git, and refuses to run if the branch
-    isn't pushed or has uncommitted changes:
+15. Open a pull request into `main`, titled `<KEY>: <summary>`. The body has:
+    - a coverage table: acceptance criterion → test title,
+    - any deviation from the ACs and the Bug items created,
+    - how to run it: `npx playwright test --grep @<KEY>`.
     ```bash
-    npm run jira -- done-note <KEY> tests/<ui/<area>|api>/<feature>.spec.ts "<optional: behavior differences found in phase 2>"
+    gh pr create --base main --title "<KEY>: <summary>" --body "<body>"
     ```
-16. Move the item to Done:
+16. Wait for the pull request's CI check:
     ```bash
-    npm run jira -- move <KEY> Done
+    gh pr checks --watch
     ```
-17. Only open or merge a pull request into `main` if the user asks.
+    If it fails, fix it with the `debug-test-failure` skill, push again and wait for the new run. Don't continue until
+    it passes.
+17. Add the Jira note, passing the pull request URL (and any deviation from the ACs) as the extra note. The command
+    builds branch, test file and commit links from git, and refuses to run if the branch isn't pushed or has
+    uncommitted changes:
+    ```bash
+    npm run jira -- done-note <KEY> tests/<ui/<area>|api>/<feature>.spec.ts "PR: <pull request URL>. <deviations, if any>"
+    ```
+18. Move the item to In Review and stop there:
+    ```bash
+    npm run jira -- move <KEY> "In Review"
+    ```
+    Never merge the pull request. The user reviews and merges it, and the item moves to Done only after the merge.
+
+## When nobody can answer
+
+In a headless run, subagent or scheduled task, don't wait and don't guess when a "When to stop and ask" condition from
+`CLAUDE.md` comes up. Commit and push the work so far to the item's branch (no pull request), append the
+`⛔ Blocked: <condition>. <what you found>. <decision needed>.` note with `npm run jira -- append <KEY> "..."`, leave the
+item In Progress, and end the final message with `BLOCKED <KEY>: <one-line reason>`.
 
 ## Report to the user
 
 Briefly report:
 - the spec file and how many tests it has
-- which page objects or components were added or changed
+- which page objects, components or API clients were added or changed
 - the verification results (pass counts)
-- any behavior that differs from the ACs
-- the branch and the Jira status
+- any behavior that differs from the ACs, and the Bug items created
+- the branch, the pull request URL and its CI status, and the Jira status (In Review)
