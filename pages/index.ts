@@ -1,6 +1,7 @@
 export { BasePage } from './BasePage';
 export { CartPage } from './CartPage';
 export { CatalogPage } from './CatalogPage';
+export { CheckoutPage } from './CheckoutPage';
 export { HomePage } from './HomePage';
 export { NotFoundPage } from './NotFoundPage';
 export { ProductPage } from './ProductPage';
