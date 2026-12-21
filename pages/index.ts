@@ -5,6 +5,7 @@ export { ProductPage } from './ProductPage';
 export { RegisterPage } from './RegisterPage';
 export { SearchPage } from './SearchPage';
 export type { NewCustomer } from './RegisterPage';
+export { Breadcrumb } from './components/Breadcrumb';
 export { Footer } from './components/Footer';
 export { Header } from './components/Header';
 export { ProductGrid } from './components/ProductGrid';
