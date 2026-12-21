@@ -40,6 +40,11 @@ export class Header {
     return this.root.getByRole('link', { name, exact: true });
   }
 
+  /** The "My Cart (n)" link showing the given item count. */
+  cartLink(count: number): Locator {
+    return this.root.getByRole('link', { name: `My Cart (${count})`, exact: true });
+  }
+
   async goHome(): Promise<void> {
     await this.logo.click();
   }
