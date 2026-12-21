@@ -19,6 +19,23 @@ export class ProductPage extends BasePage {
     return this.page.getByRole('heading', { level: 1, name, exact: true });
   }
 
+  /**
+   * Adds the selected variant to the cart and waits until the store has answered (AJAX, no page change).
+   * Throws with the HTTP status if the store refuses it, e.g. 429 when Cloudflare rate-limits the session.
+   */
+  async addToCart(): Promise<void> {
+    const [response] = await Promise.all([
+      this.page.waitForResponse((r) => new URL(r.url()).pathname.startsWith('/cart/add')),
+      this.addToCartButton.click(),
+    ]);
+    if (!response.ok()) {
+      const mitigated = response.headers()['cf-mitigated'];
+      throw new Error(
+        `Add to cart failed: HTTP ${response.status()}${mitigated ? ` (Cloudflare ${mitigated}: store rate limit)` : ''}.`,
+      );
+    }
+  }
+
   /** Opens a product by its URL handle, e.g. 'grey-jacket'. */
   async open(handle: string): Promise<void> {
     await this.goto(`/products/${handle}`);
