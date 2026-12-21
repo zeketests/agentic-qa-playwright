@@ -118,8 +118,9 @@ Procedures live in project skills (`.claude/skills/`). Use them instead of impro
    named by feature, not by Jira key (see Spec files). An item can have both.
 5. **Verify:** spec passes, also with `--repeat-each=3`. `npm run lint`, `npm run typecheck` and the full suite pass.
 6. **Deliver:** commit, push, open a pull request into `main` and wait for its CI check to pass. Then add the Jira
-   `done-note` with the pull request URL and move the item to **In Review**. Stop there.
-7. **Close:** the user reviews and merges. Move the item to Done only after the pull request is merged.
+   `done-note` with the pull request URL and move the item to **In Review**.
+7. **Close:** the user reviews and merges. Keep watching the pull request until it is merged or closed. Once it is
+   merged, move the item to Done. Never move an item to Done before its pull request is merged.
 
 When the site differs from an acceptance criterion, decide which one is wrong:
 
@@ -305,4 +306,4 @@ Some guardrails are enforced, not only written here. Don't try to get around the
 - [ ] No test is skipped or weakened without an annotated reason and a Jira key
 - [ ] The pull request is open, its CI check passed and its body has the coverage table
 - [ ] The Jira `done-note` has the branch, test file, commit and pull request links
-- [ ] The Jira item is in **In Review** (it moves to Done only after the merge)
+- [ ] The Jira item is in **In Review**, and moves to **Done** once the pull request is merged

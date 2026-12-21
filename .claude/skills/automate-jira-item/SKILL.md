@@ -1,6 +1,6 @@
 ---
 name: automate-jira-item
-description: Automate a Jira work item end to end. Pick it up, write a Playwright test with page objects for its acceptance criteria, verify it, open a pull request, wait for its CI check, and report back to Jira with GitHub links, leaving the item In Review. Use when the user asks to pick up, automate, or create a test for a Jira item (e.g. "pick up KAN-5", "automate KAN-7").
+description: Automate a Jira work item end to end. Pick it up, write a Playwright test with page objects for its acceptance criteria, verify it, open a pull request, wait for its CI check, and report back to Jira with GitHub links, leaving the item In Review until the pull request is merged, then Done. Use when the user asks to pick up, automate, or create a test for a Jira item (e.g. "pick up KAN-5", "automate KAN-7").
 argument-hint: <JIRA-KEY>
 ---
 
@@ -10,7 +10,7 @@ Item: **$ARGUMENTS**. If no key was given, run `npm run jira -- todo`, show the 
 
 Follow the conventions in `CLAUDE.md` (Test standards, Guardrails, When to stop and ask) throughout. Work through the
 phases in order. Don't add the `done-note` or move the item to **In Review** unless every check in phase 4 passed and the
-pull request's CI check passed. Never move the item to **Done**: that happens only after the user merges the pull request.
+pull request's CI check passed. Move the item to **Done** only once the user has merged the pull request (phase 6).
 
 If the item's description has a `⛔ Blocked` note, read it first and continue only once the decision is recorded in Jira.
 
@@ -109,11 +109,25 @@ If the item's description has a `⛔ Blocked` note, read it first and continue o
     ```bash
     npm run jira -- done-note <KEY> tests/<ui/<area>|api>/<feature>.spec.ts "PR: <pull request URL>. <deviations, if any>"
     ```
-18. Move the item to In Review and stop there:
+18. Move the item to In Review:
     ```bash
     npm run jira -- move <KEY> "In Review"
     ```
-    Never merge the pull request. The user reviews and merges it, and the item moves to Done only after the merge.
+    Never merge the pull request: the user reviews and merges it.
+
+## Phase 6: Close
+
+19. Keep watching the pull request until it is merged or closed, not just until its check passes. In T3 Code use
+    `watch_pull_request` with `until: "merged"`; elsewhere wait with
+    `gh event listen --resource <pull request URL> --event com.github.pull_request.state.changed.v1`, then confirm
+    with `gh pr view <number> --json state`.
+20. When it is **merged**, move the item to Done:
+    ```bash
+    npm run jira -- move <KEY> Done
+    ```
+    When it is **closed without merging**, leave the item In Review and tell the user.
+21. If you can't wait for the merge (headless run, subagent, scheduled task, or the session ends first), leave the item
+    In Review and say so in the report. Before moving any item to Done, check that its pull request is merged.
 
 ## When nobody can answer
 
@@ -129,4 +143,4 @@ Briefly report:
 - which page objects, components or API clients were added or changed
 - the verification results (pass counts)
 - any behavior that differs from the ACs, and the Bug items created
-- the branch, the pull request URL and its CI status, and the Jira status (In Review)
+- the branch, the pull request URL, its CI status and merge state, and the Jira status (In Review, or Done once merged)
