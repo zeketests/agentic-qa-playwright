@@ -14,6 +14,18 @@ export class ProductPage extends BasePage {
     this.addToCartButton = page.getByRole('button', { name: 'Add to Cart' });
   }
 
+  /** A variant option dropdown by its label, e.g. "Size" or "Color" on a multi-variant product. */
+  option(name: string): Locator {
+    return this.page.getByRole('combobox', { name, exact: true });
+  }
+
+  /** Picks a variant by its options, e.g. `{ Size: 'M', Color: 'Red' }`. */
+  async selectVariant(options: Record<string, string>): Promise<void> {
+    for (const [name, value] of Object.entries(options)) {
+      await this.option(name).selectOption(value);
+    }
+  }
+
   /** The product name heading (h1). */
   title(name: string): Locator {
     return this.page.getByRole('heading', { level: 1, name, exact: true });

@@ -9,5 +9,6 @@ export type { NewCustomer } from './RegisterPage';
 export { Breadcrumb } from './components/Breadcrumb';
 export { Footer } from './components/Footer';
 export { Header } from './components/Header';
+export { MiniCart } from './components/MiniCart';
 export { ProductGrid } from './components/ProductGrid';
 export { SideMenu } from './components/SideMenu';
