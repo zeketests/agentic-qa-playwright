@@ -51,6 +51,11 @@ export class Header {
     await this.logo.click();
   }
 
+  /** The header "Check Out" link, which goes to the cart page (/cart). */
+  async checkOut(): Promise<void> {
+    await this.checkOutLink.click();
+  }
+
   async openMiniCart(): Promise<void> {
     await this.myCartLink.click();
   }

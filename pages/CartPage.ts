@@ -88,6 +88,11 @@ export class CartPage extends BasePage {
     await this.reloadAfter(() => this.lineRemoveLink(productName).click());
   }
 
+  /** Clicks "Check Out", which redirects to the Shopify-hosted checkout (/checkouts/...). */
+  async checkOut(): Promise<void> {
+    await this.checkOutButton.click();
+  }
+
   async continueShopping(): Promise<void> {
     await this.continueShoppingLink.click();
   }
