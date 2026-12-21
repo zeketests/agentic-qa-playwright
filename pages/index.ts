@@ -2,6 +2,7 @@ export { BasePage } from './BasePage';
 export { CartPage } from './CartPage';
 export { CatalogPage } from './CatalogPage';
 export { HomePage } from './HomePage';
+export { NotFoundPage } from './NotFoundPage';
 export { ProductPage } from './ProductPage';
 export { RegisterPage } from './RegisterPage';
 export { SearchPage } from './SearchPage';
