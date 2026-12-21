@@ -274,6 +274,9 @@ test.describe('KAN-4 · Homepage, header and main navigation', { tag: ['@KAN-4',
   - **Manual run** (`manual.yml`): any branch, filtered: `gh workflow run manual.yml --ref <branch> -f grep=@smoke`
     (inputs `grep`, `grep_invert`, `repeat_each`). Reports are an artifact only.
   - All three run the `ui` project only. API tests are local-only (see API tests).
+  - All three skip UI tests tagged `@local-only`. Tag a UI test `@local-only` when it adds products to the cart:
+    after a few add-to-cart calls Cloudflare answers the CI runner with 429 "challenge" and every later test in
+    the run fails. Run them locally (`npx playwright test --grep @local-only --workers=1`) before pushing.
 - Pin new actions to a full commit SHA with the version in a comment (`uses: owner/action@<sha> # v1.2.3`), give jobs
   least-privilege `permissions` and a `timeout-minutes`, and pass inputs to scripts through `env`. Dependabot keeps the pins current.
 - Reports are published even when tests fail. Failed tests keep a `trace.zip` and a video (`retain-on-failure`), and

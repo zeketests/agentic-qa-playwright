@@ -62,6 +62,8 @@ jobs:
 
       # Inputs reach the shell through env vars, never interpolated into the script (no injection).
       # A filter that matches no tests makes Playwright fail, so typos don't pass silently.
+      # @local-only tests are always skipped: they change the cart, and after a few add-to-cart calls
+      # Cloudflare answers the runner with 429 "challenge", which blocks every later test in the run.
       - name: Run Playwright tests
         env:
           GREP: ${{ inputs.grep }}
@@ -72,7 +74,9 @@ jobs:
           args=(--repeat-each="$REPEAT_EACH")
           [ -n "$PROJECT" ] && args+=(--project "$PROJECT")
           [ -n "$GREP" ] && args+=(--grep "$GREP")
-          [ -n "$GREP_INVERT" ] && args+=(--grep-invert "$GREP_INVERT")
+          invert="@local-only"
+          [ -n "$GREP_INVERT" ] && invert="$invert|$GREP_INVERT"
+          args+=(--grep-invert "$invert")
           echo "npx playwright test ${args[*]}"
           npx playwright test "${args[@]}"
 
@@ -133,7 +137,7 @@ jobs:
             echo "| Branch | \`${GITHUB_REF_NAME}\` |"
             echo "| Project | \`${PROJECT:-(all)}\` |"
             echo "| grep | \`${GREP:-(all tests)}\` |"
-            echo "| grep invert | \`${GREP_INVERT:-(none)}\` |"
+            echo "| grep invert | \`@local-only${GREP_INVERT:+|$GREP_INVERT}\` |"
             echo "| repeat each | ${REPEAT_EACH} |"
             echo ""
             if [ "$PUBLISH" = "true" ]; then

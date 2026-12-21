@@ -6,6 +6,12 @@ import { formatPrice, parsePrice } from '@utils/price';
 
 const { greyJacket, noirJacket } = CART_PRODUCTS;
 
+/**
+ * Tests that add products run locally only: after a few add-to-cart calls, Cloudflare answers the CI runner with
+ * 429 "challenge" and blocks every later test in the run. CI skips @local-only (see test-suite.yml).
+ */
+const LOCAL_ONLY = '@local-only';
+
 /** Adds one of each product to the cart through its product page. */
 async function addToCart(productPage: ProductPage, ...products: { name: string; handle: string }[]): Promise<void> {
   for (const product of products) {
@@ -28,7 +34,7 @@ test.describe('KAN-9 · Cart management: update quantity, remove items and total
     await allure.severity('blocker');
   });
 
-  test('cart shows the line with name, unit price, quantity, line total and cart total', { tag: '@smoke' }, async ({
+  test('cart shows the line with name, unit price, quantity, line total and cart total', { tag: ['@smoke', LOCAL_ONLY] }, async ({
     productPage,
     cartPage,
   }) => {
@@ -52,7 +58,7 @@ test.describe('KAN-9 · Cart management: update quantity, remove items and total
     });
   });
 
-  test('updating the quantity to 3 updates the line total, cart total and header counter', { tag: '@smoke' }, async ({
+  test('updating the quantity to 3 updates the line total, cart total and header counter', { tag: ['@smoke', LOCAL_ONLY] }, async ({
     productPage,
     cartPage,
   }) => {
@@ -77,7 +83,7 @@ test.describe('KAN-9 · Cart management: update quantity, remove items and total
     });
   });
 
-  test('setting the quantity to 0 and clicking "Update" removes the line', async ({ productPage, cartPage }) => {
+  test('setting the quantity to 0 and clicking "Update" removes the line', { tag: LOCAL_ONLY }, async ({ productPage, cartPage }) => {
     await addToCart(productPage, greyJacket, noirJacket);
 
     await test.step('Open /cart with two lines', async () => {
@@ -99,7 +105,7 @@ test.describe('KAN-9 · Cart management: update quantity, remove items and total
     });
   });
 
-  test('clicking remove ("x") removes the line', async ({ productPage, cartPage }) => {
+  test('clicking remove ("x") removes the line', { tag: LOCAL_ONLY }, async ({ productPage, cartPage }) => {
     await addToCart(productPage, greyJacket, noirJacket);
 
     await test.step('Open /cart with two lines', async () => {
@@ -120,7 +126,7 @@ test.describe('KAN-9 · Cart management: update quantity, remove items and total
     });
   });
 
-  test('with multiple lines, the cart total equals the sum of the line totals', async ({ productPage, cartPage }) => {
+  test('with multiple lines, the cart total equals the sum of the line totals', { tag: LOCAL_ONLY }, async ({ productPage, cartPage }) => {
     await addToCart(productPage, greyJacket, noirJacket);
 
     await test.step('Open /cart and set "Grey jacket" to 2', async () => {
@@ -144,7 +150,7 @@ test.describe('KAN-9 · Cart management: update quantity, remove items and total
   });
 
   for (const quantity of INVALID_QUANTITIES) {
-    test(`an invalid quantity ("${quantity}") is rejected and the cart keeps working`, async ({
+    test(`an invalid quantity ("${quantity}") is rejected and the cart keeps working`, { tag: LOCAL_ONLY }, async ({
       productPage,
       cartPage,
       page,
@@ -198,7 +204,7 @@ test.describe('KAN-9 · Cart management: update quantity, remove items and total
     });
   });
 
-  test('the order note is kept after clicking "Update"', async ({ productPage, cartPage }) => {
+  test('the order note is kept after clicking "Update"', { tag: LOCAL_ONLY }, async ({ productPage, cartPage }) => {
     await addToCart(productPage, greyJacket);
 
     await test.step('Open /cart', async () => {
@@ -215,7 +221,7 @@ test.describe('KAN-9 · Cart management: update quantity, remove items and total
     });
   });
 
-  test('"« Continue Shopping" takes me back to the catalog', async ({ productPage, cartPage, catalogPage, page }) => {
+  test('"« Continue Shopping" takes me back to the catalog', { tag: LOCAL_ONLY }, async ({ productPage, cartPage, catalogPage, page }) => {
     await addToCart(productPage, greyJacket);
 
     await test.step('Open /cart', async () => {
