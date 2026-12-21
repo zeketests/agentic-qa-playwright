@@ -163,33 +163,6 @@ The workflow is packaged as Claude Code skills in `.claude/skills/`:
 
 Tests never place real orders: they stop at the checkout page. Standards and guardrails are in `CLAUDE.md`.
 
-### Example: picking up a Jira item in T3 Code
-
-The prompt below starts a new item with a review checkpoint: the agent prepares the branch and proposes the test
-design, then waits for approval before writing any code.
-
-```text
-/automate-jira-item KAN-X
-
-Before writing any code: read the item, move it to In Progress, and create
-feature/kan-X-<short-description> from an up-to-date main. Then propose the
-test scenarios (happy path, negative, edge) mapped to each acceptance
-criterion, and stop for my approval before automating.
-```
-
-Without the skill, the same flow can be requested in plain language:
-
-```text
-Pick up Jira item KAN-X. Read it and move it to In Progress. Pull main and
-create feature/kan-X-<short-description> from it, following the existing
-branch naming. Propose test scenarios mapped to each acceptance criterion
-(happy path, negative, edge) and wait for my approval before writing tests.
-```
-
-Once the scenarios are approved, the agent implements the page objects and spec, verifies them, opens the pull
-request and moves the item to In Review. The prompt does not need to protect `main`: commits and pushes to it are
-blocked by the deny rules in `.claude/settings.json`, the `guard-git.sh` hook and GitHub branch protection.
-
 ## CI
 
 Three GitHub Actions workflows share one reusable job definition (`test-suite.yml`). They run the **UI** project
