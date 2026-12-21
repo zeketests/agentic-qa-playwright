@@ -29,3 +29,20 @@ export const FEATURED_PRODUCTS = [
   { name: 'Noir jacket', price: '£60.00', handle: 'noir-jacket' },
   { name: 'Striped top', price: '£50.00', handle: 'striped-top' },
 ] as const;
+
+export const CATALOG = {
+  title: 'Products – Sauce Demo',
+  heading: 'Products',
+  breadcrumb: ['Home', 'Products'],
+} as const;
+
+/** Every published product on /collections/all, in display order. "Black heels" lives at the flower-print-jeans handle. */
+export const CATALOG_PRODUCTS = [
+  { name: 'Black heels', price: '£45.00', handle: 'flower-print-jeans', soldOut: false },
+  { name: 'Bronze sandals', price: '£39.99', handle: 'bronze-sandals', soldOut: false },
+  { name: 'Brown Shades', price: '£20.00', handle: 'brown-shades', soldOut: true },
+  { name: 'Grey jacket', price: '£55.00', handle: 'grey-jacket', soldOut: false },
+  { name: 'Noir jacket', price: '£60.00', handle: 'noir-jacket', soldOut: false },
+  { name: 'Striped top', price: '£50.00', handle: 'striped-top', soldOut: false },
+  { name: 'White sandals', price: '£25.00', handle: 'white-sandals', soldOut: true },
+] as const;
