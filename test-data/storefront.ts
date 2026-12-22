@@ -46,3 +46,9 @@ export const CATALOG_PRODUCTS = [
   { name: 'Striped top', price: '£50.00', handle: 'striped-top', soldOut: false },
   { name: 'White sandals', price: '£25.00', handle: 'white-sandals', soldOut: true },
 ] as const;
+
+/** Products with no stock (KAN-8): marked "Sold Out" on the catalog and on their detail page. */
+export const SOLD_OUT_PRODUCTS = CATALOG_PRODUCTS.filter((p) => p.soldOut);
+
+/** Products in stock: no "Sold Out" label. */
+export const IN_STOCK_PRODUCTS = CATALOG_PRODUCTS.filter((p) => !p.soldOut);
