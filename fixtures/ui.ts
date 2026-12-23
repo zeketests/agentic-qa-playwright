@@ -4,6 +4,8 @@ import {
   CartPage,
   CatalogPage,
   CheckoutPage,
+  CollectionPage,
+  CollectionsPage,
   HomePage,
   NotFoundPage,
   ProductPage,
@@ -17,6 +19,8 @@ export type UiFixtures = {
   catalogPage: CatalogPage;
   cartPage: CartPage;
   checkoutPage: CheckoutPage;
+  collectionPage: CollectionPage;
+  collectionsPage: CollectionsPage;
   notFoundPage: NotFoundPage;
   productPage: ProductPage;
   registerPage: RegisterPage;
@@ -39,6 +43,12 @@ export const uiTest = base.extend<UiFixtures>({
   },
   checkoutPage: async ({ page }, use) => {
     await use(new CheckoutPage(page));
+  },
+  collectionPage: async ({ page }, use) => {
+    await use(new CollectionPage(page));
+  },
+  collectionsPage: async ({ page }, use) => {
+    await use(new CollectionsPage(page));
   },
   notFoundPage: async ({ page }, use) => {
     await use(new NotFoundPage(page));
