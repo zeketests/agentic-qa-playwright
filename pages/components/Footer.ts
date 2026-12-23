@@ -4,11 +4,15 @@ import type { Locator, Page } from '@playwright/test';
 export class Footer {
   readonly root: Locator;
   readonly menu: Locator;
+  readonly aboutHeading: Locator;
+  readonly aboutText: Locator;
   readonly paymentIcons: Locator;
 
   constructor(page: Page) {
     this.root = page.getByRole('contentinfo');
     this.menu = this.root.getByRole('navigation').filter({ has: page.getByRole('heading', { name: 'Footer' }) });
+    this.aboutHeading = this.root.getByRole('heading', { name: 'About Us', exact: true });
+    this.aboutText = this.root.getByRole('paragraph');
     this.paymentIcons = this.root.getByRole('img', { name: /^We accept/ });
   }
 

@@ -1,3 +1,4 @@
+export { AboutUsPage } from './AboutUsPage';
 export { BasePage } from './BasePage';
 export { CartPage } from './CartPage';
 export { CatalogPage } from './CatalogPage';
