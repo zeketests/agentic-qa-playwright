@@ -6,6 +6,7 @@ export { CheckoutPage } from './CheckoutPage';
 export { CollectionPage } from './CollectionPage';
 export { CollectionsPage } from './CollectionsPage';
 export { HomePage } from './HomePage';
+export { LoginPage } from './LoginPage';
 export { NotFoundPage } from './NotFoundPage';
 export { ProductPage } from './ProductPage';
 export { RegisterPage } from './RegisterPage';
