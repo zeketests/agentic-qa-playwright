@@ -6,3 +6,6 @@ export const REGISTER_FIELD_LABELS = ['First Name', 'Last Name', 'Email Address'
 export const VALID_PASSWORD = 'Qa-Test-123';
 
 export const INVALID_EMAIL = 'user@';
+
+/** Credentials that match no account. */
+export const UNKNOWN_CUSTOMER = { email: 'wrong@example.com', password: 'wrongpass' } as const;
