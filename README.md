@@ -7,6 +7,7 @@ from those items, and results are written back to Jira.
 ## Stack
 
 - [Playwright](https://playwright.dev/) + TypeScript for end-to-end tests
+- [playwright-bdd](https://vitalets.github.io/playwright-bdd/) for Gherkin scenarios run by Playwright
 - Jira Cloud REST API v3 (via `axios`) for reading and updating work items
 - Playwright `request` + [Zod](https://zod.dev) for API testing with response contracts
 - [Allure Report 3](https://allurereport.org/) for test reporting
@@ -22,13 +23,15 @@ from those items, and results are written back to Jira.
 │   └── components/                    #   reusable UI: Header, SideMenu, Footer, ProductGrid
 ├── api/                               # API clients (@api): ProductsClient, CartClient, SearchClient
 │   └── schemas/                       #   Zod response contracts
-├── fixtures/                          # ui.ts (page objects) + api.ts (clients), merged in index.ts (@fixtures)
+├── fixtures/                          # ui.ts (page objects) + api.ts (clients), merged in index.ts (@fixtures); bdd.ts (Given/When/Then)
+├── features/                          # Gherkin scenarios by area: Playwright project "bdd"
+├── steps/                             # Step definitions and Allure hooks for the scenarios
 ├── test-data/                         # Static test data: links, products, prices (@test-data/*)
 ├── utils/                             # Non-page helpers, e.g. link collection (@utils/*)
 ├── tests/
 │   ├── ui/                            # Browser specs by area: Playwright project "ui" (account/registration.spec.ts)
 │   └── api/                           # HTTP specs, no browser: Playwright project "api"
-├── playwright.config.ts               # Projects api (tests/api) and ui (tests/ui), reporters, baseURL
+├── playwright.config.ts               # Projects api (tests/api), ui (tests/ui) and bdd (features/), reporters, baseURL
 ├── allurerc.mjs                       # Allure report config (name, history, grouping)
 ├── src/jira.ts                        # Jira REST API v3 client
 ├── scripts/
@@ -65,7 +68,8 @@ JIRA_PROJECT_KEY=KAN
 ## Running tests
 
 ```bash
-npm test             # run all tests headless (api + ui)
+npm test             # run all tests headless (api + ui + bdd)
+npm run test:bdd     # generate and run the Gherkin scenarios
 npx playwright test --project=api   # API tests only: fast, no browser
 npx playwright test --project=ui    # UI tests only
 npx playwright test --grep @KAN-4                      # one Jira item
@@ -103,6 +107,22 @@ Conventions:
 - Set Allure labels in a `beforeEach` with `allure-js-commons`: `epic` (Sauce Demo storefront), `feature` (area, e.g. Navigation, Cart), `story` (`<KEY> · <summary>`) and `severity` (from the Jira priority). The Allure report groups tests by epic → feature → story.
 - Test data goes in `test-data/`, never inline credentials.
 
+## Gherkin scenarios
+
+Scenarios live in `features/<area>/*.feature` and their step definitions in `steps/<area>/*.steps.ts`. `bddgen` compiles
+them to Playwright tests in `.features-gen/` (not committed), which run in the `bdd` project with the same page objects,
+traces and reports as plain specs:
+
+```gherkin
+Scenario: searching for "jacket"
+  Given I am on the search page
+  When I search for "jacket"
+  Then I see the results summary for "jacket"
+```
+
+`npm test` and `npm run test:bdd` generate first. Before calling `npx playwright test` directly, run `npm run bdd:gen`
+after any change in `features/` or `steps/`. Plain specs remain the default; when to use Gherkin is in `CLAUDE.md`.
+
 ## API tests
 
 API tests call the store's public Shopify AJAX API (`/products.json`, `/products/<handle>.js`, `/cart/*.js`,
@@ -133,7 +153,7 @@ the **Sauce Demo API** epic.
 
 > **API tests run locally only, not in CI.** The store sits behind Cloudflare bot protection, which blocks non-browser
 > HTTP traffic from cloud runners (HTTP 429 with `Retry-After: 60`, persisting through retries) while browsers keep
-> working. All workflows therefore run the `ui` project only. Run API tests with `npx playwright test --project=api`
+> working. All workflows therefore run the `ui` and `bdd` projects only. Run API tests with `npx playwright test --project=api`
 > before pushing. The `api` project is capped at 2 workers, `BaseClient` spaces requests and retries 429 honoring
 > `Retry-After`, recording each retry as a `rate-limited` annotation. To run API tests in CI, point them at an API that
 > allows automated traffic (a Shopify development store you control, or a practice API).
@@ -192,8 +212,8 @@ blocked by the deny rules in `.claude/settings.json`, the `guard-git.sh` hook an
 
 ## CI
 
-Three GitHub Actions workflows share one reusable job definition (`test-suite.yml`). They run the **UI** project
-only. API tests run locally (see [API tests](#api-tests)).
+Three GitHub Actions workflows share one reusable job definition (`test-suite.yml`). They run the **UI** and **BDD**
+projects only. API tests run locally (see [API tests](#api-tests)).
 
 | Workflow | File | Trigger | Runs | Reports |
 |---|---|---|---|---|

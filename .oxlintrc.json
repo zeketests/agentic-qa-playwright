@@ -7,6 +7,7 @@
   },
   "ignorePatterns": [
     "node_modules",
+    ".features-gen",
     "allure-history",
     "allure-report",
     "allure-results",
@@ -19,7 +20,7 @@
   },
   "overrides": [
     {
-      "files": ["tests/**/*.ts"],
+      "files": ["tests/**/*.ts", "steps/**/*.ts"],
       "rules": {
         "qa/no-locators-in-specs": "error",
         "no-restricted-imports": [

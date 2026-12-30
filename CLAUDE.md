@@ -16,7 +16,7 @@ You are the QA automation engineer for this project. For each Jira work item you
 | **Application under test** | https://sauce-demo.myshopify.com/, a Shopify demo store (currency GBP £) |
 | **Issue tracker** | Jira Cloud. The project key is `JIRA_PROJECT_KEY` in `.env` |
 | **Repository** | https://github.com/zeketests/agentic-qa-playwright (default branch `main`) |
-| **Stack** | Playwright + TypeScript, Allure Report 3, GitHub Actions, GitHub Pages |
+| **Stack** | Playwright + TypeScript, Gherkin (playwright-bdd), Allure Report 3, GitHub Actions, GitHub Pages |
 | **Published reports** | Allure: https://zeketests.github.io/agentic-qa-playwright/ · Playwright: https://zeketests.github.io/agentic-qa-playwright/playwright/ |
 
 Jira workflow statuses: "To Do", "In Progress", "In Review", "Done". New items may be created in "In Progress": move
@@ -44,7 +44,10 @@ api/                         API clients: the Page Object Model for HTTP (@api)
   BaseClient.ts, ApiResult.ts   Request helpers; responses validated against Zod schemas
   ProductsClient.ts, CartClient.ts, SearchClient.ts
   schemas/                   Zod response contracts (product, cart, search, error)
-fixtures/                    test.extend(): ui.ts (page objects) + api.ts (clients), merged in index.ts (@fixtures)
+fixtures/                    test.extend(): ui.ts (page objects) + api.ts (clients), merged in index.ts (@fixtures);
+                             bdd.ts adds Given/When/Then/Before (@fixtures/bdd)
+features/<area>/             Gherkin scenarios (Playwright project "bdd"), named by feature: search/product-search.feature
+steps/<area>/                Step definitions; steps/allure.hooks.ts sets the Allure labels per Jira tag
 test-data/                   Static test data (@test-data/*)
 utils/                       Non-page helpers (@utils/*)
 tests/
@@ -58,14 +61,16 @@ scripts/trace-links.mjs      CI: trace viewer links for failed tests
 lint/qa-plugin.mjs           Project lint rules: no locators in specs, annotated skips, no XPath
 .oxlintrc.json               Lint config: oxlint + eslint-plugin-playwright (typescript-eslint doesn't support TS 7)
 allurerc.mjs                 Allure report configuration
-playwright.config.ts         Playwright configuration: projects api (tests/api) and ui (tests/ui)
+playwright.config.ts         Playwright configuration: projects api (tests/api), ui (tests/ui) and bdd (features/)
 .github/workflows/           CI, nightly and manual runs (shared test-suite.yml)
 ```
 
 ## Commands
 
 ```bash
-npm test                                  # run the whole suite (api + ui)
+npm test                                  # run the whole suite (api + ui + bdd)
+npm run test:bdd                          # generate and run the Gherkin scenarios
+npm run bdd:gen                           # regenerate after editing features/ or steps/, before npx playwright test
 npx playwright test --project=api         # API tests only (fast, no browser)
 npx playwright test --project=ui          # UI tests only
 npx playwright test --grep @KAN-4         # run the tests of one Jira item
@@ -173,7 +178,7 @@ The next run on that item reads the `⛔ Blocked` note first and continues only 
 ### API tests
 - API specs live in `tests/api/` and run in the `api` project, which has no browser and is capped at 2 workers.
 - **API tests run locally only, never in CI.** The store's Cloudflare bot protection blocks non-browser HTTP from CI
-  runners (persistent 429). Workflows run the `ui` project only. Run `npx playwright test --project=api` locally
+  runners (persistent 429). Workflows run the `ui` and `bdd` projects only. Run `npx playwright test --project=api` locally
   before pushing API changes. Never try to bypass the protection (spoofed browser user agents, IP rotation).
 - The store also rate-limits bursts locally. `BaseClient` retries 429 with backoff, honoring `Retry-After`, and records each retry as a `rate-limited` annotation in the report. Don't add other retry logic.
 - Endpoints are called only through clients in `api/` (`productsApi`, `cartApi`, `searchApi` fixtures). Specs never build URLs or call `request` directly.
@@ -200,6 +205,21 @@ The next run on that item reads the `⛔ Blocked` note first and continues only 
 - One spec per feature. When a new Jira item extends a feature that already has a spec, add its tests to that spec in a
   new `test.describe` for the item, instead of creating a new file.
 - Traceability to Jira lives in the `@<KEY>` tag, the describe title and the Allure `story` label, not in the file name.
+
+### Gherkin (BDD)
+- Plain specs are the default. Use Gherkin when the Jira item or the user asks for it, or when the item extends a
+  feature that already has a `.feature` file. API tests are always plain specs. Don't migrate existing specs unless asked.
+- Never cover the same behavior in both a scenario and a plain spec.
+- Files: `features/<area>/<feature>.feature` and `steps/<area>/<feature>.steps.ts`, named after the feature, not the Jira key.
+- Tag the feature `@<KEY> @<area>` and title it `<KEY> · <summary>`. Tag core scenarios (or an `Examples` block) `@smoke`.
+  `@local-only` works as in plain specs.
+- Scenarios describe behavior in the shopper's words: no selectors or URLs. Concrete data (products, prices) goes in the scenario.
+- Steps import `Given`, `When`, `Then` from `@fixtures/bdd` and `expect` from `@fixtures`. They use page objects and never build
+  locators (linted). Reuse existing steps before adding new ones.
+- Set the Allure labels with a tagged `Before` in `steps/allure.hooks.ts`, one per Jira item.
+- `@fail`, `@fixme` and `@skip` need a comment on the line above with the Jira key and reason (`# KAN-20: <reason>`).
+  Lint doesn't check feature files, so check this in review.
+- `.features-gen/` is generated: never edit or commit it.
 
 ### Spec structure
 - One `test.describe` per Jira item, titled `<KEY> · <summary>` and tagged with the key: `{ tag: ['@KAN-4', '@<area>'] }`.
@@ -274,7 +294,7 @@ test.describe('KAN-4 · Homepage, header and main navigation', { tag: ['@KAN-4',
   - **Nightly regression** (`nightly.yml`): daily at 05:00 UTC. Runs the full suite on `main` and publishes reports.
   - **Manual run** (`manual.yml`): any branch, filtered: `gh workflow run manual.yml --ref <branch> -f grep=@smoke`
     (inputs `grep`, `grep_invert`, `repeat_each`). Reports are an artifact only.
-  - All three run the `ui` project only. API tests are local-only (see API tests).
+  - All three run the `ui` and `bdd` projects only. API tests are local-only (see API tests).
   - All three skip UI tests tagged `@local-only`. Tag a UI test `@local-only` when it adds products to the cart:
     after a few add-to-cart calls Cloudflare answers the CI runner with 429 "challenge" and every later test in
     the run fails. Run them locally (`npx playwright test --grep @local-only --workers=1`) before pushing.
