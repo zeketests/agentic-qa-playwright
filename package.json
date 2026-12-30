@@ -4,8 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "pretest": "node -e \"require('fs').rmSync('allure-results',{recursive:true,force:true})\"",
+    "pretest": "node -e \"require('fs').rmSync('allure-results',{recursive:true,force:true})\" && npm run bdd:gen",
     "test": "playwright test",
+    "bdd:gen": "bddgen",
+    "test:bdd": "bddgen && playwright test --project=bdd",
     "report": "playwright show-report",
     "allure:generate": "allure generate --clean",
     "allure:open": "allure open allure-report",
@@ -26,6 +28,7 @@
     "allure-playwright": "^3.16.0",
     "eslint-plugin-playwright": "^2.12.3",
     "oxlint": "^1.99.0",
+    "playwright-bdd": "10.0.0",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "zod": "^4.6.7"

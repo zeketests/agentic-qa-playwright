@@ -67,17 +67,22 @@ If the item's description has a `⛔ Blocked` note, read it first and continue o
    - every AC asserted with at least one web-first `expect()`; no `waitForTimeout`
    - out-of-scope items are not tested
 
+    For Gherkin (see "Gherkin (BDD)" in `CLAUDE.md` for when to use it), write
+    `features/<area>/<feature>.feature` and `steps/<area>/<feature>.steps.ts` instead of a UI spec, with one scenario per
+    AC or tight group of ACs, and add the item's Allure labels to `steps/allure.hooks.ts`.
+
 ## Phase 4: Verify
 
 11. Run all of these. All must pass:
     ```bash
     npm run typecheck
     npm run lint
+    npm run bdd:gen
     npx playwright test --grep @<KEY>
     npx playwright test --grep @<KEY> --repeat-each=3
     npm test
     ```
-    `npm test` checks that the change didn't break other specs. It runs both projects locally. CI runs only `ui`, so
+    `npm test` checks that the change didn't break other specs. It runs all projects locally. CI runs only `ui` and `bdd`, so
     API specs are verified **only** by this local run: never skip it for API changes.
 12. On failure, find the root cause from the error, `test-results/**/error-context.md` and the trace (see the
     `debug-test-failure` skill), then fix the selector, wait or page object. Never weaken an assertion, skip a test,
@@ -107,7 +112,7 @@ If the item's description has a `⛔ Blocked` note, read it first and continue o
     builds branch, test file and commit links from git, and refuses to run if the branch isn't pushed or has
     uncommitted changes:
     ```bash
-    npm run jira -- done-note <KEY> tests/<ui/<area>|api>/<feature>.spec.ts "PR: <pull request URL>. <deviations, if any>"
+    npm run jira -- done-note <KEY> <path to the .spec.ts or .feature file> "PR: <pull request URL>. <deviations, if any>"
     ```
 18. Move the item to In Review:
     ```bash

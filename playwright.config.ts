@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { defineBddProject } from 'playwright-bdd';
 
 // Tests only need the storefront URL. Jira credentials in .env are used by src/jira.ts, not by tests,
 // so .env is deliberately not loaded here.
@@ -22,7 +23,7 @@ export default defineConfig({
         suiteTitle: true,
         environmentInfo: {
           'Base URL': BASE_URL,
-          Projects: 'api (HTTP only), ui (Chromium)',
+          Projects: 'api (HTTP only), ui (Chromium), bdd (Gherkin, Chromium)',
           'Node.js': process.version,
           OS: `${process.platform} ${process.arch}`,
           Run: process.env.GITHUB_RUN_ID
@@ -54,6 +55,15 @@ export default defineConfig({
     {
       name: 'ui',
       testDir: './tests/ui',
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      // Gherkin scenarios: `npm run bdd:gen` compiles features/ into .features-gen/ (not committed).
+      ...defineBddProject({
+        name: 'bdd',
+        features: 'features/**/*.feature',
+        steps: ['steps/**/*.ts', 'fixtures/bdd.ts'], // bdd.ts exports the `test` that generated specs import
+      }),
       use: { ...devices['Desktop Chrome'] },
     },
   ],

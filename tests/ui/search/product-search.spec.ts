@@ -5,6 +5,7 @@ import { NO_MATCH_TERM, SEARCH_RESULTS } from '@test-data/search';
 /**
  * KAN-11 · [Sauce Demo] Product search
  * Out of scope: none listed.
+ * The matching-products scenarios ("jacket", "sandals") are in features/search/product-search.feature.
  */
 test.describe('KAN-11 · Product search', { tag: ['@KAN-11', '@search'] }, () => {
   test.beforeEach(async () => {
@@ -26,34 +27,6 @@ test.describe('KAN-11 · Product search', { tag: ['@KAN-11', '@search'] }, () =>
       await expect(searchPage.header.searchButton).toBeVisible();
     });
   });
-
-  for (const term of ['jacket', 'sandals'] as const) {
-    const expected = SEARCH_RESULTS[term];
-    const tag = term === 'jacket' ? ['@smoke'] : [];
-
-    test(`searching for "${term}" lists only the matching products`, { tag }, async ({ searchPage, page }) => {
-      await test.step('Open /search', async () => {
-        await searchPage.goto();
-      });
-
-      await test.step(`Search for "${term}"`, async () => {
-        await searchPage.header.search(term);
-        await expect(page).toHaveURL(new RegExp(`/search\\?.*q=${term}`));
-      });
-
-      await test.step(`Results show "Showing results for ${term}"`, async () => {
-        await expect(searchPage.heading).toBeVisible();
-        await expect(searchPage.resultsSummary(term)).toBeVisible();
-      });
-
-      await test.step(`Results list ${expected.map((p) => `${p.name} (${p.price})`).join(' and ')} only`, async () => {
-        await expect(searchPage.results.names).toHaveText(expected.map((p) => p.name));
-        for (const product of expected) {
-          await expect(searchPage.results.price(product.name)).toHaveText(product.price);
-        }
-      });
-    });
-  }
 
   test('search is case-insensitive', async ({ searchPage, page }) => {
     const expected = SEARCH_RESULTS.jacket.map((p) => p.name);

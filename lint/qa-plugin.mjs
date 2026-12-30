@@ -90,7 +90,8 @@ function programOf(node) {
   return current;
 }
 
-const isSpecFile = (filename) => /[\\/]tests[\\/].*\.spec\.ts$/.test(filename);
+/** Specs and BDD step definitions follow the same locator rule. */
+const isSpecFile = (filename) => /[\\/](tests[\\/].*\.spec|steps[\\/].*)\.ts$/.test(filename);
 
 const noLocatorsInSpecs = {
   meta: {

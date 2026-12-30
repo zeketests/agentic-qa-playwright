@@ -16,10 +16,10 @@ on:
         default: ""
       project:
         description: >-
-          Playwright project to run. Defaults to ui: the store's bot protection (Cloudflare) blocks
+          Playwright projects to run, separated by spaces. Defaults to the browser projects (ui, bdd): the store's bot protection (Cloudflare) blocks
           non-browser HTTP from CI runners with 429, so API tests run locally only
         type: string
-        default: ui
+        default: "ui bdd"
       repeat_each:
         description: Run each test N times
         type: string
@@ -60,6 +60,10 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
+      # Compiles features/ into .features-gen/. Fails on undefined steps.
+      - name: Generate Gherkin tests
+        run: npm run bdd:gen
+
       # Inputs reach the shell through env vars, never interpolated into the script (no injection).
       # A filter that matches no tests makes Playwright fail, so typos don't pass silently.
       # @local-only tests are always skipped: they change the cart, and after a few add-to-cart calls
@@ -72,7 +76,8 @@ jobs:
           PROJECT: ${{ inputs.project }}
         run: |
           args=(--repeat-each="$REPEAT_EACH")
-          [ -n "$PROJECT" ] && args+=(--project "$PROJECT")
+          read -ra projects <<< "$PROJECT"
+          for project in "${projects[@]}"; do args+=(--project "$project"); done
           [ -n "$GREP" ] && args+=(--grep "$GREP")
           invert="@local-only"
           [ -n "$GREP_INVERT" ] && invert="$invert|$GREP_INVERT"
@@ -135,7 +140,7 @@ jobs:
             echo "|---|---|"
             echo "| Trigger | \`${GITHUB_EVENT_NAME}\` |"
             echo "| Branch | \`${GITHUB_REF_NAME}\` |"
-            echo "| Project | \`${PROJECT:-(all)}\` |"
+            echo "| Projects | \`${PROJECT:-(all)}\` |"
             echo "| grep | \`${GREP:-(all tests)}\` |"
             echo "| grep invert | \`@local-only${GREP_INVERT:+|$GREP_INVERT}\` |"
             echo "| repeat each | ${REPEAT_EACH} |"
